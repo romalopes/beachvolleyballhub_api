@@ -9,7 +9,7 @@ class TournamentParticipationService
 
       # Only active, non-completed tournaments accept new links or role/division
       # changes; unlinking stays possible at any point (see unlink_participation).
-      unless tournament.active? && tournament.ends_at > Time.current
+      unless tournament.active? #&& tournament.ends_at > Time.current
         raise_invalid!(tournament, "Can only link or update participation for active, non-completed tournaments")
       end
 

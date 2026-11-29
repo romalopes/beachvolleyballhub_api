@@ -1,6 +1,8 @@
 # Application identity and owner of private contact details and volleyball
 # profiles. Authentication credentials and role assignments remain on User.
 class Account < ApplicationRecord
+  include Sluggable
+
   belongs_to :user
   has_one :account_address, dependent: :destroy
   has_one :contact_detail, inverse_of: :account, dependent: :destroy, autosave: true
@@ -46,6 +48,8 @@ class Account < ApplicationRecord
   def full_name
     [ first_name, last_name ].compact.join(" ")
   end
+
+  source_column :full_name
 
   before_validation :ensure_contact_detail
   validates :contact_detail, presence: true

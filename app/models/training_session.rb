@@ -17,7 +17,10 @@
 # and steps always come from the Drill itself, so future Drill versioning can
 # slot in without touching this model.
 class TrainingSession < ApplicationRecord
+  include Sluggable
   STATUSES = %w[draft scheduled cancelled completed].freeze
+
+  source_column :name
 
   # Drafts are internal working copies. Everything else belongs to the shared
   # schedule and is visible to anyone who can browse the application.

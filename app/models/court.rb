@@ -1,5 +1,8 @@
 class Court < ApplicationRecord
+  include Sluggable
   STATUSES = %w[active archived].freeze
+
+  source_column :name
 
   belongs_to :location
   has_many :training_sessions, dependent: :restrict_with_error

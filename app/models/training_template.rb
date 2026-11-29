@@ -9,8 +9,11 @@
 # `created_by` is audit only, exactly like TrainingSession#created_by: it is not
 # an ownership boundary. Management remains role-based (ContentAuthorization).
 class TrainingTemplate < ApplicationRecord
+  include Sluggable
   STATUSES = %w[active archived].freeze
   VISIBILITIES = %w[shared private].freeze
+
+  source_column :name
 
   # A template belongs to the organisation whose "what we usually run" it
   # records: every form that schedules from it is organisation-scoped, so the

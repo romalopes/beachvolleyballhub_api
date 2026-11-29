@@ -47,7 +47,12 @@ module Api
           groups = groups.where(organisation_id: params[:organisation_id])
         end
 
-        if joinable_index? || !params[:include_private].present?
+        # `include_private` widens the catalogue to other coaches' private
+        # groups; that flag is meaningful only for training managers. Any
+        # other reader (including the organisation-scoped path opened in
+        # `require_group_index_access!`) is always visibility-scoped.
+        if joinable_index? || !params[:include_private].present? ||
+           !Current.user&.content_manager?
           groups = groups.visible_to(Current.user)
         end
 
@@ -499,6 +504,12 @@ module Api
       # subjects has an active membership.
       def require_group_index_access!
         return true if Current.user&.content_manager? || joinable_index?
+
+        # An organisation detail page lists that organisation's groups for any
+        # signed-in visitor. The scope below still applies `visible_to`, so a
+        # non-manager only ever sees shared groups (plus their own private
+        # ones) inside the requested organisation — never the full catalogue.
+        return true if Current.user && params[:organisation_id].present?
 
         render_unauthorized_or_forbidden
         false

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_173536) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -51,6 +51,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "slug"
+    t.index ["slug"], name: "index_accounts_on_slug", unique: true
     t.index ["user_id"], name: "index_accounts_on_user_id", unique: true
     t.index ["user_id"], name: "index_accounts_on_user_id_unique", unique: true
   end
@@ -112,16 +114,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.timestamptz "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "slug"
     t.index ["assigned_coach_profile_id"], name: "index_analyses_on_assigned_coach_profile_id"
     t.index ["created_by_id"], name: "index_analyses_on_created_by_id"
     t.index ["group_id"], name: "index_analyses_on_group_id"
     t.index ["organisation_id"], name: "index_analyses_on_organisation_id"
+    t.index ["slug"], name: "index_analyses_on_slug", unique: true
     t.index ["status", "updated_at"], name: "index_analyses_on_status_and_updated_at"
     t.index ["tournament_id"], name: "index_analyses_on_tournament_id"
     t.index ["training_session_id"], name: "index_analyses_on_training_session_id"
     t.check_constraint "status::text <> 'archived'::text OR archived_at IS NOT NULL", name: "analyses_archived_at"
     t.check_constraint "status::text <> 'published'::text OR published_at IS NOT NULL", name: "analyses_published_at"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying]::text[])", name: "analyses_status"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'published'::character varying::text, 'archived'::character varying::text])", name: "analyses_status"
   end
 
   create_table "analysis_annotations", force: :cascade do |t|
@@ -177,7 +181,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "includes_assessment", default: true
+    t.boolean "includes_assessment"
     t.index ["key"], name: "index_analysis_packages_on_key", unique: true
     t.check_constraint "price_cents >= 0", name: "analysis_packages_price_cents_check"
   end
@@ -337,7 +341,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["analysis_request_video_id"], name: "index_analysis_videos_on_analysis_request_video_id"
     t.index ["video_id"], name: "index_analysis_videos_on_video_id"
     t.check_constraint "source_type::text = 'external'::text AND video_id IS NOT NULL OR source_type::text = 'upload'::text AND video_id IS NULL", name: "analysis_videos_source"
-    t.check_constraint "source_type::text = ANY (ARRAY['external'::character varying, 'upload'::character varying]::text[])", name: "analysis_videos_source_type"
+    t.check_constraint "source_type::text = ANY (ARRAY['external'::character varying::text, 'upload'::character varying::text])", name: "analysis_videos_source_type"
   end
 
   create_table "api_idempotency_keys", force: :cascade do |t|
@@ -507,8 +511,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["billable_type", "billable_id", "created_at"], name: "index_billing_checkout_sessions_on_owner_and_time"
     t.index ["stripe_checkout_session_id"], name: "index_billing_checkout_sessions_on_stripe_checkout_session_id", unique: true
     t.index ["subscription_id"], name: "index_billing_checkout_sessions_on_subscription_id"
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "billing_checkout_sessions_billable_type"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'completed'::character varying, 'expired'::character varying, 'canceled'::character varying]::text[])", name: "billing_checkout_sessions_status"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "billing_checkout_sessions_billable_type"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'completed'::character varying::text, 'expired'::character varying::text, 'canceled'::character varying::text])", name: "billing_checkout_sessions_status"
   end
 
   create_table "billing_customers", force: :cascade do |t|
@@ -520,7 +524,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.datetime "updated_at", null: false
     t.index ["billable_type", "billable_id"], name: "index_billing_customers_on_owner", unique: true
     t.index ["stripe_customer_id"], name: "index_billing_customers_on_stripe_customer_id", unique: true
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "billing_customers_billable_type"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "billing_customers_billable_type"
   end
 
   create_table "billing_events", force: :cascade do |t|
@@ -539,7 +543,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["event_type", "created_at"], name: "index_billing_events_on_event_type_and_created_at"
     t.index ["status"], name: "index_billing_events_on_status"
     t.index ["stripe_event_id"], name: "index_billing_events_on_stripe_event_id", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'processed'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "billing_events_status"
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying::text, 'processed'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "billing_events_status"
   end
 
   create_table "billing_subscriptions", force: :cascade do |t|
@@ -569,8 +573,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["status"], name: "index_billing_subscriptions_on_status"
     t.index ["stripe_subscription_id"], name: "index_billing_subscriptions_on_stripe_subscription_id", unique: true
     t.index ["subscription_id"], name: "index_billing_subscriptions_on_subscription_id"
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "billing_subscriptions_billable_type"
-    t.check_constraint "status::text = ANY (ARRAY['incomplete'::character varying, 'incomplete_expired'::character varying, 'trialing'::character varying, 'active'::character varying, 'past_due'::character varying, 'canceled'::character varying, 'unpaid'::character varying, 'paused'::character varying]::text[])", name: "billing_subscriptions_status"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "billing_subscriptions_billable_type"
+    t.check_constraint "status::text = ANY (ARRAY['incomplete'::character varying::text, 'incomplete_expired'::character varying::text, 'trialing'::character varying::text, 'active'::character varying::text, 'past_due'::character varying::text, 'canceled'::character varying::text, 'unpaid'::character varying::text, 'paused'::character varying::text])", name: "billing_subscriptions_status"
   end
 
   create_table "claim_invitations", force: :cascade do |t|
@@ -612,11 +616,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.bigint "merged_by_account_id"
     t.bigint "account_id"
     t.string "email"
+    t.string "slug"
     t.index ["account_id"], name: "index_coach_profiles_on_account_id"
     t.index ["created_by_account_id"], name: "index_coach_profiles_on_created_by_account_id"
     t.index ["created_by_id"], name: "index_coach_profiles_on_created_by_id"
     t.index ["merged_by_account_id"], name: "index_coach_profiles_on_merged_by_account_id"
     t.index ["merged_into_profile_id"], name: "index_coach_profiles_on_merged_into_profile_id"
+    t.index ["slug"], name: "index_coach_profiles_on_slug", unique: true
     t.index ["status"], name: "index_coach_profiles_on_status"
     t.index ["visibility"], name: "index_coach_profiles_on_visibility"
     t.check_constraint "merged_at IS NULL OR merged_into_profile_id IS NOT NULL AND archived_at IS NOT NULL", name: "coach_profiles_merge_state_consistent"
@@ -653,7 +659,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["created_at"], name: "index_contact_messages_on_created_at"
     t.index ["status", "archived_at"], name: "index_contact_messages_on_status_and_archived_at"
     t.index ["status", "created_at"], name: "index_contact_messages_on_status_and_created_at"
-    t.check_constraint "status::text = ANY (ARRAY['unread'::character varying, 'read'::character varying, 'archived'::character varying]::text[])", name: "contact_messages_status"
+    t.check_constraint "status::text = ANY (ARRAY['unread'::character varying::text, 'read'::character varying::text, 'archived'::character varying::text])", name: "contact_messages_status"
   end
 
   create_table "courts", force: :cascade do |t|
@@ -666,12 +672,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.string "status", default: "active", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "slug"
     t.index ["location_id", "normalized_name"], name: "index_courts_on_location_id_and_normalized_name", unique: true
     t.index ["location_id"], name: "index_courts_on_location_id"
+    t.index ["slug"], name: "index_courts_on_slug", unique: true
     t.check_constraint "(latitude IS NULL) = (longitude IS NULL)", name: "courts_coordinates_pair"
     t.check_constraint "latitude IS NULL OR latitude >= '-90'::integer::numeric AND latitude <= 90::numeric", name: "courts_latitude_range"
     t.check_constraint "longitude IS NULL OR longitude >= '-180'::integer::numeric AND longitude <= 180::numeric", name: "courts_longitude_range"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'archived'::character varying]::text[])", name: "courts_status"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text])", name: "courts_status"
   end
 
   create_table "criteria", force: :cascade do |t|
@@ -836,11 +844,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["status", "verification_status"], name: "index_locations_on_status_and_verification_status"
     t.index ["verified_by_account_id"], name: "index_locations_on_verified_by_account_id"
     t.check_constraint "(latitude IS NULL) = (longitude IS NULL)", name: "locations_coordinates_pair"
-    t.check_constraint "geocoding_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'resolved'::character varying, 'failed'::character varying, 'manual'::character varying]::text[])", name: "locations_geocoding_status"
+    t.check_constraint "geocoding_status::text = ANY (ARRAY['not_requested'::character varying::text, 'pending'::character varying::text, 'resolved'::character varying::text, 'failed'::character varying::text, 'manual'::character varying::text])", name: "locations_geocoding_status"
     t.check_constraint "latitude IS NULL OR latitude >= '-90'::integer::numeric AND latitude <= 90::numeric", name: "locations_latitude_range"
     t.check_constraint "longitude IS NULL OR longitude >= '-180'::integer::numeric AND longitude <= 180::numeric", name: "locations_longitude_range"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'archived'::character varying, 'merged'::character varying]::text[])", name: "locations_status"
-    t.check_constraint "verification_status::text = ANY (ARRAY['proposed'::character varying, 'verified'::character varying, 'rejected'::character varying]::text[])", name: "locations_verification_status"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text, 'merged'::character varying::text])", name: "locations_status"
+    t.check_constraint "verification_status::text = ANY (ARRAY['proposed'::character varying::text, 'verified'::character varying::text, 'rejected'::character varying::text])", name: "locations_verification_status"
   end
 
   create_table "log_objects", force: :cascade do |t|
@@ -882,7 +890,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_notification_preferences_on_account_id", unique: true
-    t.check_constraint "email_cadence::text = ANY (ARRAY['immediate'::character varying, 'daily'::character varying, 'weekly'::character varying, 'none'::character varying]::text[])", name: "notification_preferences_email_cadence"
+    t.check_constraint "email_cadence::text = ANY (ARRAY['immediate'::character varying::text, 'daily'::character varying::text, 'weekly'::character varying::text, 'none'::character varying::text])", name: "notification_preferences_email_cadence"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -1027,11 +1035,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.bigint "merged_by_account_id"
     t.bigint "account_id"
     t.string "email"
+    t.string "slug"
     t.index ["account_id"], name: "index_player_profiles_on_account_id"
     t.index ["created_by_account_id"], name: "index_player_profiles_on_created_by_account_id"
     t.index ["created_by_id"], name: "index_player_profiles_on_created_by_id"
     t.index ["merged_by_account_id"], name: "index_player_profiles_on_merged_by_account_id"
     t.index ["merged_into_profile_id"], name: "index_player_profiles_on_merged_into_profile_id"
+    t.index ["slug"], name: "index_player_profiles_on_slug", unique: true
     t.index ["status"], name: "index_player_profiles_on_status"
     t.index ["visibility"], name: "index_player_profiles_on_visibility"
     t.check_constraint "merged_at IS NULL OR merged_into_profile_id IS NOT NULL AND archived_at IS NOT NULL", name: "player_profiles_merge_state_consistent"
@@ -1169,7 +1179,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.datetime "updated_at", null: false
     t.index ["billable_type", "billable_id", "created_at"], name: "index_subscription_histories_on_owner_and_time"
     t.index ["subscription_id"], name: "index_subscription_histories_on_subscription_id"
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "subscription_histories_billable_type"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "subscription_histories_billable_type"
   end
 
   create_table "subscription_subscription_features", force: :cascade do |t|
@@ -1208,7 +1218,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.check_constraint "char_length(currency::text) = 3", name: "subscriptions_currency_iso4217"
     t.check_constraint "history_limit IS NULL OR history_limit >= 0", name: "subscriptions_history_limit_non_negative"
     t.check_constraint "included_users IS NULL OR included_users >= 0", name: "subscriptions_included_users_non_negative"
-    t.check_constraint "owner_scope::text = ANY (ARRAY['personal'::character varying, 'organisation'::character varying, 'both'::character varying]::text[])", name: "subscriptions_owner_scope"
+    t.check_constraint "owner_scope::text = ANY (ARRAY['personal'::character varying::text, 'organisation'::character varying::text, 'both'::character varying::text])", name: "subscriptions_owner_scope"
     t.check_constraint "yearly_price_cents >= 0", name: "subscriptions_price_non_negative"
   end
 
@@ -1227,7 +1237,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["tournament_id"], name: "index_tournament_divisions_on_tournament_id"
     t.check_constraint "division_number IS NULL OR division_number > 0", name: "division_number_positive"
     t.check_constraint "letter_level IS NOT NULL AND division_number IS NULL OR letter_level IS NULL AND division_number IS NOT NULL", name: "division_level_or_number"
-    t.check_constraint "letter_level IS NULL OR (letter_level::text = ANY (ARRAY['B'::character varying, 'BB'::character varying, 'BBB'::character varying, 'A'::character varying, 'AA'::character varying, 'AAA'::character varying, 'AAAA'::character varying]::text[]))", name: "valid_letter_level"
+    t.check_constraint "letter_level IS NULL OR (letter_level::text = ANY (ARRAY['B'::character varying::text, 'BB'::character varying::text, 'BBB'::character varying::text, 'A'::character varying::text, 'AA'::character varying::text, 'AAA'::character varying::text, 'AAAA'::character varying::text]))", name: "valid_letter_level"
   end
 
   create_table "tournament_follows", force: :cascade do |t|
@@ -1297,16 +1307,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.bigint "location_id"
     t.bigint "court_id"
     t.string "location_detail"
+    t.string "slug"
     t.index ["court_id"], name: "index_tournaments_on_court_id"
     t.index ["created_by_account_id"], name: "index_tournaments_on_created_by_account_id"
     t.index ["ends_at"], name: "index_tournaments_on_ends_at"
     t.index ["location_id"], name: "index_tournaments_on_location_id"
     t.index ["organisation_id"], name: "index_tournaments_on_organisation_id"
     t.index ["publication_state"], name: "index_tournaments_on_publication_state"
+    t.index ["slug"], name: "index_tournaments_on_slug", unique: true
     t.index ["starts_at"], name: "index_tournaments_on_starts_at"
     t.check_constraint "ends_at > starts_at", name: "ends_after_starts"
-    t.check_constraint "publication_state::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'cancelled'::character varying, 'archived'::character varying]::text[])", name: "valid_publication_state"
-    t.check_constraint "scope::text = ANY (ARRAY['club'::character varying, 'state'::character varying, 'national'::character varying, 'international'::character varying, 'other'::character varying]::text[])", name: "valid_scope"
+    t.check_constraint "publication_state::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'cancelled'::character varying::text, 'archived'::character varying::text])", name: "valid_publication_state"
+    t.check_constraint "scope::text = ANY (ARRAY['club'::character varying::text, 'state'::character varying::text, 'national'::character varying::text, 'international'::character varying::text, 'other'::character varying::text])", name: "valid_scope"
   end
 
   create_table "training_focuses", force: :cascade do |t|
@@ -1345,8 +1357,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "stopped_reason"
+    t.string "slug"
     t.index ["created_by_id"], name: "index_training_series_on_created_by_id"
     t.index ["organisation_id"], name: "index_training_series_on_organisation_id"
+    t.index ["slug"], name: "index_training_series_on_slug", unique: true
     t.index ["starts_on"], name: "index_training_series_on_starts_on"
     t.index ["status"], name: "index_training_series_on_status"
     t.index ["training_template_id", "status"], name: "index_training_series_on_training_template_id_and_status"
@@ -1356,7 +1370,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.check_constraint "duration_minutes > 0", name: "training_series_duration_positive"
     t.check_constraint "ends_on >= starts_on", name: "training_series_ends_on_after_starts_on"
     t.check_constraint "frequency::text = 'weekly'::text", name: "training_series_frequency"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'stopped'::character varying]::text[])", name: "training_series_status"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'stopped'::character varying::text])", name: "training_series_status"
     t.check_constraint "weekdays <@ ARRAY['mon'::character varying, 'tue'::character varying, 'wed'::character varying, 'thu'::character varying, 'fri'::character varying, 'sat'::character varying, 'sun'::character varying]", name: "training_series_weekdays_valid"
   end
 
@@ -1417,6 +1431,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.timestamptz "cancelled_at"
     t.bigint "location_id"
     t.bigint "court_id"
+    t.string "slug"
     t.index ["cancelled_by_id"], name: "index_training_sessions_on_cancelled_by_id"
     t.index ["coach_profile_id"], name: "index_training_sessions_on_coach_profile_id"
     t.index ["court_id"], name: "index_training_sessions_on_court_id"
@@ -1424,6 +1439,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.index ["group_id"], name: "index_training_sessions_on_group_id"
     t.index ["location_id"], name: "index_training_sessions_on_location_id"
     t.index ["organisation_id"], name: "index_training_sessions_on_organisation_id"
+    t.index ["slug"], name: "index_training_sessions_on_slug", unique: true
     t.index ["starts_at"], name: "index_training_sessions_on_starts_at"
     t.index ["status"], name: "index_training_sessions_on_status"
     t.index ["training_series_id", "recurrence_key"], name: "index_training_sessions_on_series_and_recurrence_key", unique: true, where: "((training_series_id IS NOT NULL) AND (recurrence_key IS NOT NULL))"
@@ -1455,17 +1471,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_211715) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "location_id"
+    t.string "slug"
     t.index ["coach_profile_id"], name: "index_training_templates_on_coach_profile_id"
     t.index ["created_by_id"], name: "index_training_templates_on_created_by_id"
     t.index ["group_id"], name: "index_training_templates_on_group_id"
     t.index ["location_id"], name: "index_training_templates_on_location_id"
     t.index ["name"], name: "index_training_templates_on_name"
     t.index ["organisation_id"], name: "index_training_templates_on_organisation_id"
+    t.index ["slug"], name: "index_training_templates_on_slug", unique: true
     t.index ["status"], name: "index_training_templates_on_status"
     t.check_constraint "capacity IS NULL OR capacity > 0", name: "training_templates_capacity_positive"
     t.check_constraint "duration_minutes > 0", name: "training_templates_duration_positive"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'archived'::character varying]::text[])", name: "training_templates_status"
-    t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying, 'private'::character varying]::text[])", name: "training_templates_visibility"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text])", name: "training_templates_status"
+    t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying::text, 'private'::character varying::text])", name: "training_templates_visibility"
   end
 
   create_table "user_roles", force: :cascade do |t|

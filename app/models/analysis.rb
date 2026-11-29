@@ -1,5 +1,8 @@
 class Analysis < ApplicationRecord
+  include Sluggable
   STATUSES = %w[draft published archived].freeze
+
+  source_column :title
 
   belongs_to :created_by, class_name: "User"
   belongs_to :assigned_coach_profile, class_name: "CoachProfile", optional: true

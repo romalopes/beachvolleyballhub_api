@@ -3,6 +3,7 @@
 # This is a domain descriptor, not an authorization role and not an
 # authentication record: contact and credential data live on Account.
 class PlayerProfile < ApplicationRecord
+  include Sluggable
   include ProfileArchiveLifecycle
 
   STATUSES = %w[active archived].freeze
@@ -114,6 +115,8 @@ class PlayerProfile < ApplicationRecord
   end
 
   def full_name = display_name.presence || account&.full_name
+
+  source_column :display_name
 
   def merged?
     merged_into_profile_id.present?

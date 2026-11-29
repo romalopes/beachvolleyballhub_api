@@ -10,9 +10,12 @@
 # an explicit IANA `time_zone`. `local_start_time` is a wall-clock time in that
 # zone; the expander converts each date to UTC.
 class TrainingSeries < ApplicationRecord
+  include Sluggable
   FREQUENCIES = %w[weekly].freeze
   STATUSES = %w[active stopped].freeze
   WEEKDAYS = %w[mon tue wed thu fri sat sun].freeze
+
+  source_column :name
 
   belongs_to :training_template
   belongs_to :organisation, optional: true

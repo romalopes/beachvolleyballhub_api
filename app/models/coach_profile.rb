@@ -4,6 +4,7 @@
 # Application permissions remain role-based on the User (see Role/UserRole):
 # being a coach in the domain does not by itself grant administrative access.
 class CoachProfile < ApplicationRecord
+  include Sluggable
   include ProfileArchiveLifecycle
 
   STATUSES = %w[active archived].freeze
@@ -86,6 +87,8 @@ class CoachProfile < ApplicationRecord
   end
 
   def full_name = display_name.presence || account&.full_name
+
+  source_column :display_name
 
   def merged?
     merged_into_profile_id.present?
