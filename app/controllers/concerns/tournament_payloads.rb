@@ -8,6 +8,9 @@ module TournamentPayloads
   def tournament_payload(tournament)
     {
       id: tournament.id,
+      # Stable public identifier for URLs (issue #271). Numeric `id` stays in
+      # the contract for relationship references and legacy links.
+      slug: tournament.slug,
       name: tournament.name,
       organisation: {
         id: tournament.organisation.id,

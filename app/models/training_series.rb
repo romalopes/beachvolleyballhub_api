@@ -17,6 +17,13 @@ class TrainingSeries < ApplicationRecord
 
   source_column :name
 
+  # A series has no title of its own — it is identified by the template it
+  # expands from. Delegating gives the slug generator (and any payload that
+  # wants a label) something meaningful instead of a placeholder.
+  def name
+    training_template&.name
+  end
+
   belongs_to :training_template
   belongs_to :organisation, optional: true
   belongs_to :created_by, class_name: "User", optional: true

@@ -20,7 +20,8 @@ class TrainingSession < ApplicationRecord
   include Sluggable
   STATUSES = %w[draft scheduled cancelled completed].freeze
 
-  source_column :name
+  # Sessions are titled, not named (see the form and calendar payloads).
+  source_column :title
 
   # Drafts are internal working copies. Everything else belongs to the shared
   # schedule and is visible to anyone who can browse the application.

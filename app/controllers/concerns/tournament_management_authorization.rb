@@ -16,10 +16,14 @@ module TournamentManagementAuthorization
 
   private
 
-  # Supports both route shapes: /tournaments/:id and the nested
-  # /tournaments/:tournament_id/divisions[...] resources.
+  # Supports both route shapes: /tournaments/:slug (canonical, issue #271) and
+  # the legacy /tournaments/:id, plus the nested /tournaments/:tournament_id/
+  # divisions[...] resources. Numeric-only slugs are reserved by the generator,
+  # so the id lookup can never shadow a real slug.
   def set_tournament
-    @tournament = Tournament.find(params[:tournament_id] || params[:id])
+    identifier = params[:tournament_id] || params[:id]
+    @tournament = Tournament.find_by(id: identifier) ||
+                  Tournament.find_by!(slug: identifier)
   rescue ActiveRecord::RecordNotFound
     render json: { error: "Tournament not found" }, status: :not_found
   end
