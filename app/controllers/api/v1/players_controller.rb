@@ -13,7 +13,7 @@ module Api
       include ProfileCreationMemberships
 
       before_action :require_authentication
-      before_action :set_player, only: %i[show update merge destroy]
+      before_action :set_player, only: %i[show update merge destroy calculate_skill_level]
       before_action :validate_status_filter!, only: :index
 
       # Permitted input.
@@ -107,6 +107,90 @@ module Api
         render json: payload
       rescue ActiveRecord::RecordNotFound
         render json: { error: "Player not found" }, status: :not_found
+      end
+
+      # POST /api/v1/players/:id/calculate_skill_level
+      # Calculates a player's official skill level from a published assessment source.
+      # Body: { source_type: "AssessmentSession" | "RankingConsolidation", source_id: integer }
+      def calculate_skill_level
+        authorize @player, :show?
+
+        source_type = params[:source_type]
+        source_id = params[:source_id]
+
+        unless %w[AssessmentSession RankingConsolidation].include?(source_type)
+          return render json: { errors: ["Invalid source_type. Must be 'AssessmentSession' or 'RankingConsolidation'."] },
+                        status: :unprocessable_entity
+        end
+
+        unless source_id.present? && source_id.to_i.positive?
+          return render json: { errors: ["source_id must be a positive integer."] }, status: :unprocessable_entity
+        end
+
+        source = source_type.constantize.find_by(id: source_id)
+        unless source
+          return render json: { errors: ["Source not found."] }, status: :not_found
+        end
+
+        result = ::PlayerSkillLevelInference.call(
+          player_profile: @player,
+          source: source,
+          current_user: Current.user
+        )
+
+        render json: serialize(result).merge(
+          "official_skill_level" => result.official_skill_level,
+          "official_skill_level_score" => result.official_skill_level_score,
+          "official_skill_level_source_type" => result.official_skill_level_source_type,
+          "official_skill_level_source_id" => result.official_skill_level_source_id,
+          "official_skill_level_calculated_at" => result.official_skill_level_calculated_at
+        )
+      rescue PlayerSkillLevelInference::Error => e
+        render json: { errors: e.errors }, status: :unprocessable_entity
+      rescue ActiveRecord::RecordNotFound
+        render json: { errors: ["Source not found."] }, status: :not_found
+      end
+
+      # GET /api/v1/players/:id/skill_level_sources
+      # Returns available sources for skill level calculation for this player
+      def skill_level_sources
+        authorize @player, :show?
+
+        sessions = AssessmentSession.policy_scope(AssessmentSession)
+                                    .where(status: "published")
+                                    .includes(:assessment_definition, :coach_profile, :ranking)
+                                    .select { |s| s.ranking&.ranking&.any? { |r| r[:player_profile_id] == @player.id } }
+                                    .map do |s|
+          {
+            id: s.id,
+            name: s.name,
+            scheduled_on: s.scheduled_on,
+            public_slug: s.public_slug,
+            coach_name: s.coach_profile&.full_name,
+            coach_account_name: s.coach_profile&.account&.full_name,
+            public_slug: s.public_slug,
+          }
+        end
+
+        consolidations = RankingConsolidation.ordered
+                                             .where(status: "published")
+                                             .includes(:assessment_definition, :rows)
+                                             .select { |c| c.rows.any? { |r| r.player_profile_id == @player.id } }
+                                             .map do |c|
+          {
+            id: c.id,
+            name: c.name,
+            status: c.status,
+            status_label: c.status_label,
+            published_at: c.published_at,
+            session_count: c.session_count,
+            player_count: c.player_count,
+          }
+        end
+
+        render json: { assessment_sessions: sessions, ranking_consolidations: consolidations }
+      rescue ActiveRecord::RecordNotFound
+        render json: { errors: ["Player not found."] }, status: :not_found
       end
 
       # Player-profile creation includes player, coach, curator, and admin

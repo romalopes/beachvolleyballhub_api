@@ -18,6 +18,17 @@ draft_squad:
   public_slug: tuesday-squad-screening-test
   notes: First pass with the U19 squad, no prior ratings to compare against.
 
+one:
+  name: Spring evaluation
+  assessment_definition: balanced
+  coach_profile: maria_coach
+  created_by: six
+  status: published
+  published_at: <%= 2.days.ago %>
+  scheduled_on: <%= 2.days.ago.to_date %>
+  public_slug: spring-eval-test
+  notes: End of season, used as the baseline for the club ranking.
+
 published_squad:
   name: Spring evaluation
   assessment_definition: balanced
@@ -28,3 +39,32 @@ published_squad:
   scheduled_on: <%= 2.days.ago.to_date %>
   public_slug: spring-evaluation-test
   notes: End of season, used as the baseline for the club ranking.
+
+draft_session:
+  name: Draft session
+  assessment_definition: balanced
+  coach_profile: maria_coach
+  created_by: six
+  status: draft
+  public_slug: draft-session-test
+  notes: Draft session for testing
+
+published_with_scores:
+  name: Published with scores
+  assessment_definition: balanced
+  coach_profile: maria_coach
+  created_by: six
+  status: published
+  published_at: <%= 2.days.ago %>
+  public_slug: published-with-scores-test
+  notes: Published session with player scores
+
+published_no_player_score:
+  name: Published no player score
+  assessment_definition: balanced
+  coach_profile: maria_coach
+  created_by: six
+  status: published
+  published_at: <%= 2.days.ago %>
+  public_slug: published-no-player-score-test
+  notes: Published session without player scores

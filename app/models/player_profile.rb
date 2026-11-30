@@ -28,6 +28,16 @@ class PlayerProfile < ApplicationRecord
   # A staff-recorded player can exist before an Account is linked or claimed.
   belongs_to :account, optional: true
   belongs_to :merged_into_profile, class_name: "PlayerProfile", optional: true
+
+  # Returns the canonical (merged-to) profile, or the profile itself if not merged
+  def canonical_profile
+    merged_into_profile || self
+  end
+
+  # Returns the canonical (merged-to) profile, or the profile itself if not merged
+  def canonical_profile
+    merged_into_profile || self
+  end
   belongs_to :merged_by_account, class_name: "Account", optional: true
   has_many :merged_profiles, class_name: "PlayerProfile", foreign_key: :merged_into_profile_id, dependent: :restrict_with_error
   has_many :claim_invitations, as: :claimable, dependent: :restrict_with_error
@@ -59,6 +69,14 @@ class PlayerProfile < ApplicationRecord
 
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :visibility, presence: true, inclusion: { in: VISIBILITIES }
+  validates :official_skill_level, inclusion: { in: SkillLevelCalculator::SkillLevelFromScore.all_levels }, allow_nil: true
+  validates :official_skill_level_score, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
+  validates :official_skill_level_source_type, inclusion: { in: %w[AssessmentSession RankingConsolidation] }, allow_nil: true
+  validates :official_skill_level_source_id, presence: true, if: -> { official_skill_level.present? }
+  validates :official_skill_level_calculated_at, presence: true, if: -> { official_skill_level.present? }
+  validates :official_skill_level_source_id, presence: true, if: -> { official_skill_level_source_type.present? }
+  validates :official_skill_level_source_type, presence: true, if: -> { official_skill_level_source_id.present? }
+
   before_validation :ensure_display_name
   validates :display_name, presence: true
   validate :merge_state_is_consistent

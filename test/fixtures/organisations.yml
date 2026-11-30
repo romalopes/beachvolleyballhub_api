@@ -20,6 +20,13 @@ fivb:
   status: active
   created_by_account: two
 
+one:
+  name: Beach Volleyball Hub
+  slug: beach-volleyball-hub
+  organisation_type: national_federation
+  status: active
+  created_by_account: two
+
 volleyball_australia:
   name: Volleyball Australia
   slug: volleyball-australia

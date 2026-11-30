@@ -1,0 +1,6 @@
+one:
+  assessment_definition: balanced
+  status: published
+  published_at: <%= 2.days.ago %>
+  created_by: six
+  recalculated_by: six

@@ -1,3 +1,9 @@
+one:
+  account: two
+  display_name: John Coach
+  coaching_level: level_1
+  status: active
+
 maria_coach:
   account: two
   display_name: Maria Silva

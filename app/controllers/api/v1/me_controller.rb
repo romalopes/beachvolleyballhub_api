@@ -32,7 +32,12 @@ module Api
               preferred_position: profile.preferred_position,
               level: profile.level,
               status: profile.status,
-              visibility: profile.visibility
+              visibility: profile.visibility,
+              official_skill_level: profile.official_skill_level,
+              official_skill_level_score: profile.official_skill_level_score,
+              official_skill_level_source_type: profile.official_skill_level_source_type,
+              official_skill_level_source_id: profile.official_skill_level_source_id,
+              official_skill_level_calculated_at: profile.official_skill_level_calculated_at
             }
           end,
           coach_profile_id: coach_profile&.id,

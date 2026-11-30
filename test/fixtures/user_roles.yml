@@ -21,3 +21,7 @@ six_coach:
 four_curator:
   user: four
   role: curator
+
+admin_user:
+  user: admin
+  role: admin

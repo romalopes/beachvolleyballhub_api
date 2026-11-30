@@ -52,11 +52,6 @@
     <% end %>
   <% end %>
 </nav>
-<div class="sidebar-footer">
-  Beach Volleyball Skills Database
-  <br />
-  Organise. Understand. Train.
-</div>
 <div class="sidebar-user">
   <% if authenticated? && Current.user %>
     <span class="sidebar-user-email" title="<%= Current.user.email_address %>"><%= Current.user.name.presence || Current.user.email_address %></span>

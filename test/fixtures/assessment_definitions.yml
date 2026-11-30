@@ -11,6 +11,12 @@ balanced:
   status: active
   created_by: six
 
+one:
+  name: Basic Assessment
+  description: Basic weighting.
+  status: active
+  created_by: six
+
 pre_season:
   name: Pre-season Screening
   description: Built up over a few sessions, not yet endorsed.

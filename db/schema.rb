@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_173536) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_173537) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1036,11 +1036,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_173536) do
     t.bigint "account_id"
     t.string "email"
     t.string "slug"
+    t.string "official_skill_level"
+    t.integer "official_skill_level_score"
+    t.string "official_skill_level_source_type"
+    t.bigint "official_skill_level_source_id"
+    t.datetime "official_skill_level_calculated_at"
     t.index ["account_id"], name: "index_player_profiles_on_account_id"
     t.index ["created_by_account_id"], name: "index_player_profiles_on_created_by_account_id"
     t.index ["created_by_id"], name: "index_player_profiles_on_created_by_id"
     t.index ["merged_by_account_id"], name: "index_player_profiles_on_merged_by_account_id"
     t.index ["merged_into_profile_id"], name: "index_player_profiles_on_merged_into_profile_id"
+    t.index ["official_skill_level"], name: "index_player_profiles_on_official_skill_level"
+    t.index ["official_skill_level_source_type", "official_skill_level_source_id"], name: "index_player_profiles_on_official_skill_source"
     t.index ["slug"], name: "index_player_profiles_on_slug", unique: true
     t.index ["status"], name: "index_player_profiles_on_status"
     t.index ["visibility"], name: "index_player_profiles_on_visibility"

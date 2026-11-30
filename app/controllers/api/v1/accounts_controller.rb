@@ -119,7 +119,17 @@ module Api
             country: include_contact ? address&.country : nil
           },
           player_profiles: account.player_profiles.active.order(:id).map { |profile|
-            { id: profile.id, name: profile.full_name.presence || profile.display_name || "Player profile ##{profile.id}" }
+            {
+              id: profile.id,
+              name: profile.full_name.presence || profile.display_name || "Player profile ##{profile.id}",
+              display_name: profile.display_name,
+              level: profile.level,
+              official_skill_level: profile.official_skill_level,
+              official_skill_level_score: profile.official_skill_level_score,
+              official_skill_level_source_type: profile.official_skill_level_source_type,
+              official_skill_level_source_id: profile.official_skill_level_source_id,
+              official_skill_level_calculated_at: profile.official_skill_level_calculated_at
+            }
           },
           coach_profiles: account.coach_profiles.active.order(:id).map { |profile|
             { id: profile.id, name: profile.full_name.presence || profile.display_name || "Coach profile ##{profile.id}" }

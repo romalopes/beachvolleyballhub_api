@@ -170,7 +170,11 @@ Rails.application.routes.draw do
       resources :videos, only: [ :index, :create, :show, :update, :destroy ]
 
       resources :players, only: %i[index show create update destroy] do
-        member { post :merge }
+        member do
+          post :merge
+          post :calculate_skill_level
+          get :skill_level_sources
+        end
       end
       resources :coaches, only: %i[index show create update destroy] do
         member { post :merge }

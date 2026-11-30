@@ -29,3 +29,13 @@ six:
   email_address: six@example.com
   password_digest: <%= password_digest %>
   email_verified_at: <%= 1.day.ago %>
+
+admin:
+  email_address: admin@example.com
+  password_digest: <%= password_digest %>
+  email_verified_at: <%= 1.day.ago %>
+
+regular_user:
+  email_address: regular@example.com
+  password_digest: <%= password_digest %>
+  email_verified_at: <%= 1.day.ago %>
