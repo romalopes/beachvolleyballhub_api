@@ -13,7 +13,7 @@ module Api
       include ProfileCreationMemberships
 
       before_action :require_authentication
-      before_action :set_player, only: %i[show update merge destroy calculate_skill_level]
+      before_action :set_player, only: %i[show update merge destroy calculate_skill_level skill_level_sources]
       before_action :validate_status_filter!, only: :index
 
       # Permitted input.
@@ -152,45 +152,53 @@ module Api
       end
 
       # GET /api/v1/players/:id/skill_level_sources
-      # Returns available sources for skill level calculation for this player
+      # Returns the published sources an official skill level can be derived from
+      # for this player: sessions whose ranking scored them, and published
+      # consolidations whose frozen rows include them.
+      #
+      # The list mirrors PlayerSkillLevelInference deliberately — it reads the same
+      # ranking the calculation reads, and applies the same "only the author's
+      # consolidations" rule — so the page never offers a source the calculation
+      # would then refuse.
       def skill_level_sources
         authorize @player, :show?
 
-        sessions = AssessmentSession.policy_scope(AssessmentSession)
-                                    .where(status: "published")
-                                    .includes(:assessment_definition, :coach_profile, :ranking)
-                                    .select { |s| s.ranking&.ranking&.any? { |r| r[:player_profile_id] == @player.id } }
-                                    .map do |s|
+        # Merged profiles delegate to the surviving one, exactly as inference does.
+        canonical = @player.canonical_profile
+
+        sessions = policy_scope(AssessmentSession)
+                   .where(status: "published")
+                   .where(id: AssessmentSessionParticipant.included
+                                                    .where(player_profile_id: canonical.id)
+                                                    .select(:assessment_session_id))
+                   .includes(:assessment_definition, coach_profile: :account)
+                   .select { |session| ranked_for?(session, canonical) }
+                   .map do |session|
           {
-            id: s.id,
-            name: s.name,
-            scheduled_on: s.scheduled_on,
-            public_slug: s.public_slug,
-            coach_name: s.coach_profile&.full_name,
-            coach_account_name: s.coach_profile&.account&.full_name,
-            public_slug: s.public_slug,
+            id: session.id,
+            name: session.name,
+            scheduled_on: session.scheduled_on,
+            public_slug: session.public_slug,
+            coach_name: session.coach_profile&.full_name,
+            coach_account_name: session.coach_profile&.account&.full_name
           }
         end
 
-        consolidations = RankingConsolidation.ordered
-                                             .where(status: "published")
-                                             .includes(:assessment_definition, :rows)
-                                             .select { |c| c.rows.any? { |r| r.player_profile_id == @player.id } }
-                                             .map do |c|
+        consolidations = usable_consolidations(canonical).map do |consolidation|
           {
-            id: c.id,
-            name: c.name,
-            status: c.status,
-            status_label: c.status_label,
-            published_at: c.published_at,
-            session_count: c.session_count,
-            player_count: c.player_count,
+            id: consolidation.id,
+            name: consolidation.name,
+            status: consolidation.status,
+            status_label: consolidation.status_label,
+            published_at: consolidation.published_at,
+            session_count: consolidation.assessment_sessions.size,
+            player_count: consolidation.rows.size
           }
         end
 
         render json: { assessment_sessions: sessions, ranking_consolidations: consolidations }
       rescue ActiveRecord::RecordNotFound
-        render json: { errors: ["Player not found."] }, status: :not_found
+        render json: { errors: [ "Player not found." ] }, status: :not_found
       end
 
       # Player-profile creation includes player, coach, curator, and admin
@@ -315,6 +323,30 @@ module Api
         @player = PlayerProfile
                     .includes(:account, :created_by, training_session_participants: :training_session)
                     .find(params[:id])
+      end
+
+      # The same ranking the inference service reads, so a session is offered only
+      # when the player's row is complete and scored. A partial row would be a
+      # source the calculation refuses.
+      def ranked_for?(session, profile)
+        AssessmentSessionRanking.new(session).call[:ranking]
+                                .any? { |row| row[:player_profile_id] == profile.id }
+      end
+
+      # Published consolidations whose frozen rows scored the player. Inference
+      # authorises a consolidation by its author (oversight excepted), so listing
+      # somebody else's would offer a calculation that always fails.
+      def usable_consolidations(profile)
+        scope = RankingConsolidation.ordered
+                                    .where(status: "published")
+                                    .where(id: RankingConsolidationRow
+                                                 .where(player_profile_id: profile.id)
+                                                 .where.not(average_score: nil)
+                                                 .select(:ranking_consolidation_id))
+                                    .includes(:assessment_definition, :assessment_sessions, :rows)
+        return scope if Current.user&.admin? || Current.user&.curator?
+
+        scope.where(created_by_id: Current.user&.id)
       end
 
       def serialize(profile)
