@@ -29,6 +29,26 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "account owner can update their linked player profile" do
+    linked = player_profiles(:john_player)
+    linked.update_columns(account_id: accounts(:one).id)
+    sign_in_as(accounts(:one).user)
+
+    patch api_v1_player_path(linked), params: { player: { player_profile: { level: "advanced", email: "updated@example.com" } } }
+    assert_response :success
+    assert_equal "advanced", linked.reload.level
+    assert_equal "updated@example.com", linked.reload.email
+  end
+
+  test "account owner cannot update another account's linked player profile" do
+    linked = player_profiles(:john_player)
+    linked.update_columns(account_id: accounts(:one).id)
+    sign_in_as(accounts(:three).user)  # different account
+
+    patch api_v1_player_path(linked), params: { player: { player_profile: { level: "advanced" } } }
+    assert_response :forbidden  # authenticated but not authorized to update
+  end
+
   test "create permits player and curator roles and stamps creator account" do
     sign_in_as(@public_user)
     post api_v1_players_path, params: player_create_params

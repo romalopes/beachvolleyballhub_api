@@ -18,7 +18,7 @@ class ProfilePolicyTest < ActiveSupport::TestCase
     policy = ProfilePolicy.new(actor: actor, profile: profile)
 
     assert policy.view?
-    assert_not policy.update?
+    assert policy.update?  # account owner can now update their linked profile
     assert_includes ProfilePolicy.scope(PlayerProfile.all, actor: actor), profile
     assert accounts(:two).coach?
     assert_not accounts(:one).coach?

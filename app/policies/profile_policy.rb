@@ -55,7 +55,7 @@ class ProfilePolicy < ApplicationPolicy
 
   def update?
     record.present? && user.present? &&
-      (admin? || curator? || ProfileOwnership.created_by?(record, user))
+      (admin? || curator? || linked_account?(record) || ProfileOwnership.created_by?(record, user))
   end
 
   def change_visibility?
