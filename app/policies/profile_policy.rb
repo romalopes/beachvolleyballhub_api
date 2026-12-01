@@ -78,7 +78,7 @@ class ProfilePolicy < ApplicationPolicy
   end
 
   def unlink? = admin? || curator?
-  def merge? = admin? || curator?
+  def merge? = admin? || curator? || linked_account?(record) || ProfileOwnership.created_by?(record, user)
   def archive? = update?
   def destroy? = update?
   def manager? = admin? || curator? || coach?
