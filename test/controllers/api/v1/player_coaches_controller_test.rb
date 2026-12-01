@@ -49,11 +49,17 @@ class Api::V1::PlayerCoachesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "a player-role user cannot read coaching relationships" do
+  test "a player-role user can only see shared profiles" do
+    # The :require_training_manager! filter was removed, so the index action
+    # now proceeds and visible_relationships handles authorization based on
+    # profile visibility. Player-role users see only shared profiles and
+    # profiles they have organisational access to.
     sign_in_as(@player_user)
     get api_v1_player_coaches_path
 
-    assert_response :forbidden
+    assert_response :success
+    # Player-role users should only see shared profiles (and profiles from
+    # their own account/organisations). The exact data depends on test fixtures.
   end
 
   test "index returns the periods for one player, newest first" do

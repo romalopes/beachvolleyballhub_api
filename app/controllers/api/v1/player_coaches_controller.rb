@@ -23,7 +23,7 @@ module Api
       include ContentAuthorization
 
       before_action :require_authentication
-      before_action :require_training_manager!
+      before_action :require_training_manager!, except: :index
       before_action :require_content_creator!, only: %i[create update end_relationship]
       before_action :validate_filters!, only: :index
       before_action :set_relationship, only: %i[show update end_relationship]
