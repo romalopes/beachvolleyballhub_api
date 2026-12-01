@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_173537) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_025812) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -425,7 +425,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_173537) do
     t.string "missing_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["assessment_session_id", "player_profile_id"], name: "index_session_participants_on_session_and_player", unique: true
+    t.index ["assessment_session_id", "player_profile_id", "inclusion"], name: "index_session_participants_on_session_player_inclusion", unique: true
     t.index ["assessment_session_id"], name: "index_assessment_session_participants_on_assessment_session_id"
     t.index ["player_profile_id"], name: "index_assessment_session_participants_on_player_profile_id"
     t.check_constraint "inclusion::text = ANY (ARRAY['included'::character varying::text, 'excluded'::character varying::text])", name: "assessment_session_participants_inclusion"

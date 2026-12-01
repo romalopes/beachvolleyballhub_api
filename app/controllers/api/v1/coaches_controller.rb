@@ -194,7 +194,30 @@ module Api
       rescue ActiveRecord::RecordNotFound
         render json: { error: "Profile not found" }, status: :not_found
       rescue ProfileMergeService::Error => e
-        render json: { errors: [ e.message ] }, status: :conflict
+        if e.message.start_with?("Merge blocked by conflicting references:")
+          render json: { 
+            error: e.message, 
+            conflicts: extract_merge_conflicts(@coach, canonical),
+            conflict_types: e.message.split(": ").last.split(", ")
+          }, status: :conflict
+        else
+          render json: { errors: [ e.message ] }, status: :conflict
+        end
+      end
+
+      def extract_merge_conflicts(source, canonical)
+        conflicts = []
+        
+        # Check player_coaches conflicts (the only relevant one for coaches)
+        # This is already checked in the service, so we just return the type
+        if ProfileMergeService.new(source, canonical, Current.user, "").send(:overlapping_player_coach_periods?, 
+                                                                      source_column: :coach_profile_id,
+                                                                      canonical_column: :coach_profile_id,
+                                                                      counterpart_column: :player_profile_id)
+          conflicts << { type: "player_coaches", auto_resolved: false, details: [] }
+        end
+
+        conflicts
       end
 
       def destroy

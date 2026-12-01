@@ -288,7 +288,80 @@ module Api
       rescue ActiveRecord::RecordNotFound
         render json: { error: "Profile not found" }, status: :not_found
       rescue ProfileMergeService::Error => e
-        render json: { errors: [ e.message ] }, status: :conflict
+        # Check if the error message contains conflict details we can parse
+        if e.message.start_with?("Merge blocked by conflicting references:")
+          # The conflict types are in the error message, but we'd need to re-check for details
+          # For now, return the message and a conflict flag
+          render json: { 
+            error: e.message, 
+            conflicts: extract_merge_conflicts(@player, canonical),
+            conflict_types: e.message.split(": ").last.split(", ")
+          }, status: :conflict
+        else
+          render json: { errors: [ e.message ] }, status: :conflict
+        end
+      end
+
+      def extract_merge_conflicts(source, canonical)
+        conflicts = []
+        
+        # Check training session conflicts
+        duplicate_sessions = TrainingSessionParticipant.where(player_profile_id: source.id)
+                                                        .where(training_session_id: TrainingSessionParticipant.where(player_profile_id: canonical.id).select(:training_session_id))
+                                                        .joins(:training_session)
+                                                        .pluck(:training_session_id, "training_sessions.title")
+        if duplicate_sessions.any?
+          conflicts << { 
+            type: "training_session_participants", 
+            auto_resolved: false, 
+            details: duplicate_sessions.map { |id, title| { session_id: id, session_name: title } } 
+          }
+        end
+
+        # Check assessment session conflicts
+        source_parts = AssessmentSessionParticipant.where(player_profile_id: source.id).select(:assessment_session_id, :inclusion)
+        canonical_parts = AssessmentSessionParticipant.where(player_profile_id: canonical.id).select(:assessment_session_id, :inclusion)
+        
+        conflicting_sessions = source_parts
+                                  .joins("INNER JOIN assessment_session_participants canonical_parts ON canonical_parts.assessment_session_id = assessment_session_participants.assessment_session_id")
+                                  .joins("INNER JOIN assessment_sessions ON assessment_sessions.id = assessment_session_participants.assessment_session_id")
+                                  .where(canonical_parts: { player_profile_id: canonical.id })
+                                  .pluck("assessment_session_participants.assessment_session_id", "assessment_session_participants.inclusion", "canonical_parts.inclusion", "assessment_sessions.name")
+        
+        if conflicting_sessions.any?
+          auto_resolved = []
+          conflicts_requiring_resolution = []
+          
+          conflicting_sessions.each do |session_id, source_inclusion, canonical_inclusion, session_name|
+            if source_inclusion != canonical_inclusion
+              auto_resolved << { session_id: session_id, session_name: session_name, source_inclusion: source_inclusion, canonical_inclusion: canonical_inclusion }
+            else
+              conflicts_requiring_resolution << { session_id: session_id, session_name: session_name, source_inclusion: source_inclusion, canonical_inclusion: canonical_inclusion }
+            end
+          end
+          
+          if auto_resolved.any?
+            conflicts << { type: "assessment_session_participants", auto_resolved: true, details: auto_resolved }
+          end
+          if conflicts_requiring_resolution.any?
+            conflicts << { type: "assessment_session_participants", auto_resolved: false, details: conflicts_requiring_resolution }
+          end
+        end
+
+        # Check ranking consolidation conflicts
+        duplicate_consolidations = RankingConsolidationRow.where(player_profile_id: source.id)
+                                                           .where(ranking_consolidation_id: RankingConsolidationRow.where(player_profile_id: canonical.id).select(:ranking_consolidation_id))
+                                                           .joins(:ranking_consolidation)
+                                                           .pluck(:ranking_consolidation_id, "ranking_consolidations.name")
+        if duplicate_consolidations.any?
+          conflicts << { 
+            type: "ranking_consolidation_rows", 
+            auto_resolved: false, 
+            details: duplicate_consolidations.map { |id, name| { consolidation_id: id, consolidation_name: name } } 
+          }
+        end
+
+        conflicts
       end
 
       def destroy
