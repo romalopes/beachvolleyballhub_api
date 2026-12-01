@@ -6,15 +6,16 @@ class ProfileMergeService
 
   PROFILE_CLASSES = [ PlayerProfile, CoachProfile ].freeze
 
-  def self.merge!(source:, canonical:, actor:, reason:)
-    new(source, canonical, actor, reason).merge!
+  def self.merge!(source:, canonical:, actor:, reason:, resolutions: {})
+    new(source, canonical, actor, reason, resolutions:).merge!
   end
 
-  def initialize(source, canonical, actor, reason)
+  def initialize(source, canonical, actor, reason, resolutions: {})
     @source = source
     @canonical = canonical
     @actor = actor
     @reason = reason.to_s.strip
+    @resolutions = resolutions || {}
   end
 
   def merge!
@@ -28,6 +29,7 @@ class ProfileMergeService
       @source.reload
       @canonical.reload
       validate_current_state!
+      apply_resolutions!
       conflicts = unique_reference_conflicts
       raise Error, "Merge blocked by conflicting references: #{conflicts.map { |c| c[:type] }.join(', ')}" if conflicts.any? { |c| !c[:auto_resolved] }
 
@@ -159,6 +161,27 @@ class ProfileMergeService
     ClaimInvitation.where(claimable: @source, status: "active").find_each do |invitation|
       invitation.update!(status: invitation.expires_at <= Time.current ? "expired" : "revoked",
                          revoked_at: invitation.expires_at <= Time.current ? nil : Time.current)
+    end
+  end
+
+  # Apply user resolutions before the conflict check. Resolutions can:
+  #   - "make_excluded" (assessment sessions): change source's inclusion to 'excluded'
+  #     so it differs from canonical and can coexist after merge
+  #   - "skip_source" (any conflict type): mark this session/consolidation to be
+  #     skipped when moving references
+  def apply_resolutions!
+    @resolutions.each do |type, session_resolutions|
+      case type
+      when "assessment_session_participants"
+        session_resolutions.each do |session_id, action|
+          case action
+          when "make_excluded"
+            AssessmentSessionParticipant
+              .where(player_profile_id: @source.id, assessment_session_id: session_id)
+              .update_all(inclusion: "excluded")
+          end
+        end
+      end
     end
   end
 

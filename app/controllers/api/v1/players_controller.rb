@@ -280,8 +280,10 @@ module Api
         authorize @player, :merge?
 
         canonical = PlayerProfile.find(params.require(:canonical_profile_id))
+        resolutions = params[:resolutions]&.permit! || {}
         result = ProfileMergeService.merge!(source: @player, canonical: canonical,
-                                            actor: Current.user, reason: params[:reason])
+                                            actor: Current.user, reason: params[:reason],
+                                            resolutions: resolutions)
         render json: { id: result.id, source_profile_id: result.source_profile_id,
                        canonical_profile_id: result.canonical_profile_id,
                        reference_counts: result.reference_counts, merged_at: result.created_at }

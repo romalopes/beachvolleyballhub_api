@@ -33,6 +33,11 @@ module Api
               level: profile.level,
               status: profile.status,
               visibility: profile.visibility,
+              # Identity page shows merged profiles: the canonical id and merge
+              # timestamp let it link to the surviving profile instead of
+              # pretending the archived row is still current.
+              merged_into_profile_id: profile.merged_into_profile_id,
+              merged_at: profile.merged_at,
               official_skill_level: profile.official_skill_level,
               official_skill_level_score: profile.official_skill_level_score,
               official_skill_level_source_type: profile.official_skill_level_source_type,
