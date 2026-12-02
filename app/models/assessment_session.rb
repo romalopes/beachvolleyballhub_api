@@ -70,6 +70,14 @@ class AssessmentSession < ApplicationRecord
   scope :visible_to_public, -> { where(visibility: "public") }
   scope :visible_to_internal, -> { where(visibility: %w[public internal]) }
   scope :unlisted, -> { where(visibility: "unlisted") }
+  # --- skill level calculation eligibility (IDENTITY-270, V4 §4.1, §6.1) ---
+  # A source must be both `eligible_for_skill_level_calculation` AND `published`
+  # to appear in the skill-level source selection UI.
+  # Default false: enabling eligibility is an explicit author act; backfill to true
+  # would silently turn every historical session into a calculation source.
+  # Only the author (coach of record) or a curator/admin may toggle this flag
+  # on a published source (see assessment_sessions_controller.rb exception).
+  scope :skill_level_eligible, -> { where(eligible_for_skill_level_calculation: true) }
 
   def draft?
     status == "draft"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_025812) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -446,6 +446,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_025812) do
     t.string "visibility", default: "internal", null: false
     t.string "public_slug", null: false
     t.string "share_token_digest"
+    t.boolean "eligible_for_skill_level_calculation", default: false, null: false
     t.index ["assessment_definition_id"], name: "index_assessment_sessions_on_assessment_definition_id"
     t.index ["coach_profile_id"], name: "index_assessment_sessions_on_coach_profile_id"
     t.index ["created_by_id"], name: "index_assessment_sessions_on_created_by_id"
@@ -1110,6 +1111,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_025812) do
     t.timestamptz "published_at"
     t.timestamptz "recalculated_at"
     t.bigint "recalculated_by_id"
+    t.boolean "eligible_for_skill_level_calculation", default: false, null: false
     t.index ["assessment_definition_id"], name: "index_ranking_consolidations_on_assessment_definition_id"
     t.index ["created_by_id"], name: "index_ranking_consolidations_on_created_by_id"
     t.index ["recalculated_by_id"], name: "index_ranking_consolidations_on_recalculated_by_id"

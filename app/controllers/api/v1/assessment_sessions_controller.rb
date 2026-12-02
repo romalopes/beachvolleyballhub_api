@@ -123,6 +123,25 @@ class Api::V1::AssessmentSessionsController < ApplicationController
   def update
     authorize @assessment_session
     return if @assessment_session.withdrawn? && !authorize_admin_only!(@assessment_session)
+
+    # IDENTITY-270 (V4 §4.5, §8.1): a published session is archival, but its
+    # skill-level eligibility is not part of the published record — it only
+    # decides whether *future* calculations may select it. So the flag is the
+    # one field that may still change after publication, by the same people who
+    # may edit a draft (coach of record or oversight), and ONLY the flag: any
+    # other field still goes through authorize_draft_edit! and fails with 422.
+    if !@assessment_session.draft? && eligibility_only_update?
+      return unless authorize_skill_level_source_edit!
+
+      if @assessment_session.update(eligibility_only_params)
+        render json: { assessment_session: serialize(@assessment_session) }
+      else
+        render json: { errors: @assessment_session.errors.full_messages },
+               status: :unprocessable_entity
+      end
+      return
+    end
+
     return unless authorize_draft_edit!(@assessment_session)
 
     previous_visibility = @visibility_before_update
@@ -330,7 +349,33 @@ class Api::V1::AssessmentSessionsController < ApplicationController
   def session_params
     params.expect(assessment_session: %i[
       name assessment_definition_id coach_profile_id group_id scheduled_on notes visibility
+      eligible_for_skill_level_calculation
     ])
+  end
+
+  # IDENTITY-270: the flag alone, for the published-source exception in `update`.
+  def eligibility_only_params
+    params.expect(assessment_session: [:eligible_for_skill_level_calculation])
+  end
+
+  # True only when the client sent the eligibility flag and nothing else — the
+  # narrow door a published session may walk through. Anything more (or less)
+  # keeps the normal draft-only path.
+  def eligibility_only_update?
+    raw = params[:assessment_session]
+    return false unless raw.is_a?(ActionController::Parameters)
+
+    raw.keys.map(&:to_s) == %w[eligible_for_skill_level_calculation]
+  end
+
+  # Same authority as authorize_draft_edit! minus the draft requirement: the
+  # coach of record or oversight may toggle eligibility on their own published
+  # source. No new role gains the ability (V4 §8.1).
+  def authorize_skill_level_source_edit!
+    return true if oversight_or_coach_of_record?(@assessment_session.coach_profile)
+
+    render json: { error: "Forbidden" }, status: :forbidden
+    false
   end
 
   def serialize(session_record)
@@ -348,6 +393,7 @@ class Api::V1::AssessmentSessionsController < ApplicationController
       scheduled_on: session_record.scheduled_on,
       notes: session_record.notes,
       published_at: session_record.published_at,
+      eligible_for_skill_level_calculation: session_record.eligible_for_skill_level_calculation,
       created_by_id: session_record.created_by_id,
       coach_profile_id: session_record.coach_profile_id,
       coach_profile: {

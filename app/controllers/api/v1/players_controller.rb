@@ -168,23 +168,34 @@ module Api
 
         sessions = policy_scope(AssessmentSession)
                    .where(status: "published")
+                   .where(eligible_for_skill_level_calculation: true)
                    .where(id: AssessmentSessionParticipant.included
                                                     .where(player_profile_id: canonical.id)
                                                     .select(:assessment_session_id))
                    .includes(:assessment_definition, coach_profile: :account)
                    .select { |session| ranked_for?(session, canonical) }
                    .map do |session|
+          ranking = AssessmentSessionRanking.new(session).call
+          entry = ranking[:ranking].find { |r| r[:player_profile_id] == canonical.id }
+          score = entry&.fetch(:overall_score, nil)
+          level = score.present? ? SkillLevelCalculator::SkillLevelFromScore.call(score) : nil
           {
             id: session.id,
             name: session.name,
             scheduled_on: session.scheduled_on,
             public_slug: session.public_slug,
             coach_name: session.coach_profile&.full_name,
-            coach_account_name: session.coach_profile&.account&.full_name
+            coach_account_name: session.coach_profile&.account&.full_name,
+            score: score,
+            preview_level: level,
+            source_type: "AssessmentSession",
           }
         end
 
-        consolidations = usable_consolidations(canonical).map do |consolidation|
+        consolidations = usable_consolidations(canonical)
+                   .where(eligible_for_skill_level_calculation: true)
+                   .map do |consolidation|
+          score = consolidation.rows.find_by(player_profile: canonical)&.average_score
           {
             id: consolidation.id,
             name: consolidation.name,
@@ -192,7 +203,10 @@ module Api
             status_label: consolidation.status_label,
             published_at: consolidation.published_at,
             session_count: consolidation.assessment_sessions.size,
-            player_count: consolidation.rows.size
+            player_count: consolidation.rows.size,
+            score: score,
+            preview_level: score.present? ? SkillLevelCalculator::SkillLevelFromScore.call(score) : nil,
+            source_type: "RankingConsolidation",
           }
         end
 

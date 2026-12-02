@@ -1134,4 +1134,106 @@ class Api::V1::RankingConsolidationsControllerTest < ActionDispatch::Integration
     assert_response :success
     assert_equal before, json["ranking_consolidation"]["rows"]
   end
+
+  # --- IDENTITY-270: skill-level source eligibility ---------------------------
+
+  test "create defaults eligibility to false and accepts an explicit opt-in" do
+    first, _second = two_published_sessions
+
+    create_consolidation(session_ids: [ first ])
+    assert_response :created
+    assert_equal false, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+
+    post_json "/api/v1/ranking_consolidations", ranking_consolidation: {
+      name: "Eligible ranking",
+      assessment_definition_id: @definition.id,
+      assessment_session_ids: [ first ],
+      eligible_for_skill_level_calculation: true
+    }
+    assert_response :created
+    assert_equal true, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+  end
+
+  test "the author may toggle eligibility on a published ranking with a flag-only patch" do
+    first, _second = two_published_sessions
+    create_consolidation(session_ids: [ first ])
+    consolidation_id = json["ranking_consolidation"]["id"]
+
+    sign_in_as(@owner)
+    post "/api/v1/ranking_consolidations/#{consolidation_id}/publish"
+    assert_response :success
+
+    patch_json "/api/v1/ranking_consolidations/#{consolidation_id}",
+               ranking_consolidation: { eligible_for_skill_level_calculation: true }
+    assert_response :success
+    assert_equal true, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+
+    patch_json "/api/v1/ranking_consolidations/#{consolidation_id}",
+               ranking_consolidation: { eligible_for_skill_level_calculation: false }
+    assert_response :success
+    assert_equal false, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+  end
+
+  test "eligibility is the only field a published ranking still accepts" do
+    first, _second = two_published_sessions
+    create_consolidation(session_ids: [ first ])
+    consolidation_id = json["ranking_consolidation"]["id"]
+
+    sign_in_as(@owner)
+    post "/api/v1/ranking_consolidations/#{consolidation_id}/publish"
+    assert_response :success
+
+    patch_json "/api/v1/ranking_consolidations/#{consolidation_id}",
+               ranking_consolidation: { name: "Rewritten", eligible_for_skill_level_calculation: true }
+    assert_response :unprocessable_entity
+    assert_match(/Only draft rankings can be edited/, json["error"].to_s)
+
+    get "/api/v1/ranking_consolidations/#{consolidation_id}"
+    assert_response :success
+    assert_equal "Club ranking", json["ranking_consolidation"]["name"]
+    assert_equal false, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+  end
+
+  test "oversight may toggle eligibility on a published ranking" do
+    first, _second = two_published_sessions
+    create_consolidation(session_ids: [ first ])
+    consolidation_id = json["ranking_consolidation"]["id"]
+
+    sign_in_as(@owner)
+    post "/api/v1/ranking_consolidations/#{consolidation_id}/publish"
+    assert_response :success
+
+    sign_in_as(@curator)
+    patch_json "/api/v1/ranking_consolidations/#{consolidation_id}",
+               ranking_consolidation: { eligible_for_skill_level_calculation: true }
+    assert_response :success
+    assert_equal true, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+  end
+
+  test "a coach who did not build the ranking may not toggle its eligibility" do
+    first, _second = two_published_sessions
+    create_consolidation(session_ids: [ first ])
+    consolidation_id = json["ranking_consolidation"]["id"]
+
+    sign_in_as(@owner)
+    post "/api/v1/ranking_consolidations/#{consolidation_id}/publish"
+    assert_response :success
+
+    sign_in_as(@trainer)
+    patch_json "/api/v1/ranking_consolidations/#{consolidation_id}",
+               ranking_consolidation: { eligible_for_skill_level_calculation: true }
+    assert_response :forbidden
+  end
+
+  test "a draft ranking still accepts eligibility beside name and notes" do
+    first, _second = two_published_sessions
+    create_consolidation(session_ids: [ first ])
+    consolidation_id = json["ranking_consolidation"]["id"]
+
+    sign_in_as(@owner)
+    patch_json "/api/v1/ranking_consolidations/#{consolidation_id}",
+               ranking_consolidation: { notes: "updated", eligible_for_skill_level_calculation: true }
+    assert_response :success
+    assert_equal true, json["ranking_consolidation"]["eligible_for_skill_level_calculation"]
+  end
 end

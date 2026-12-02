@@ -385,7 +385,8 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
       created_by: @trainer,
       status: status,
       published_at: (status == "published" ? 1.day.ago : nil),
-      scheduled_on: Date.current
+      scheduled_on: Date.current,
+      eligible_for_skill_level_calculation: true
     )
     session.participants.create!(player_profile: player, inclusion: "included")
     return session if scores.nil?
@@ -413,7 +414,8 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
       name: "Ranking #{SecureRandom.hex(3)}",
       status: status,
       published_at: (status == "published" ? 1.day.ago : nil),
-      created_by: created_by
+      created_by: created_by,
+      eligible_for_skill_level_calculation: true
     )
     consolidation.consolidation_sessions.create!(assessment_session: session) if session
     consolidation.rows.create!(

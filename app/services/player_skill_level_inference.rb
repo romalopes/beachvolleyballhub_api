@@ -57,6 +57,10 @@ class PlayerSkillLevelInference
       raise Error, ["Source must be published. Current status: #{source.status}."]
     end
 
+    unless source.eligible_for_skill_level_calculation
+      raise Error, ["Source is not eligible for skill-level calculation."]
+    end
+
     authorize_access!
   end
 

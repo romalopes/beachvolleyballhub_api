@@ -43,6 +43,7 @@ class Api::V1::RankingConsolidationsController < ApplicationController
         session_ids: Array(consolidation_params[:assessment_session_ids]),
         name: consolidation_params[:name],
         notes: consolidation_params[:notes],
+        eligible_for_skill_level_calculation: consolidation_params[:eligible_for_skill_level_calculation],
         current_user: Current.user
       ).call
     rescue RankingConsolidationBuilder::Error => e
@@ -58,6 +59,24 @@ class Api::V1::RankingConsolidationsController < ApplicationController
   # a new consolidation, or withdrawing this one.
   def update
     return if @consolidation.withdrawn? && !authorize_admin_only!(@consolidation)
+
+    # IDENTITY-270 (V4 §4.5, §8.1): a published consolidation is archival, but
+    # its skill-level eligibility only decides whether *future* calculations may
+    # select it — it is not part of the frozen record. So the flag is the one
+    # field that may still change after publication, by the author or oversight,
+    # and ONLY the flag: any other field keeps the draft-only path and its 422.
+    if !@consolidation.draft? && eligibility_only_update?
+      return unless authorize_skill_level_source_edit!
+
+      if @consolidation.update(consolidation_eligibility_params)
+        render json: { ranking_consolidation: serialize(@consolidation.reload) }
+      else
+        render json: { errors: @consolidation.errors.full_messages },
+               status: :unprocessable_entity
+      end
+      return
+    end
+
     return unless authorize_consolidation_edit!
 
     if @consolidation.update(consolidation_update_params)
@@ -175,7 +194,32 @@ class Api::V1::RankingConsolidationsController < ApplicationController
   # of sessions under one rubric, and swapping either underneath the snapshot
   # would make the record describe a merge it never performed.
   def consolidation_update_params
-    params.expect(ranking_consolidation: %i[name notes])
+    params.expect(ranking_consolidation: %i[name notes eligible_for_skill_level_calculation])
+  end
+
+  # IDENTITY-270: the flag alone, for the published-source exception in `update`.
+  def consolidation_eligibility_params
+    params.expect(ranking_consolidation: [:eligible_for_skill_level_calculation])
+  end
+
+  # True only when the client sent the eligibility flag and nothing else — the
+  # narrow door a published consolidation may walk through. Anything more (or
+  # less) keeps the normal draft-only path.
+  def eligibility_only_update?
+    raw = params[:ranking_consolidation]
+    return false unless raw.is_a?(ActionController::Parameters)
+
+    raw.keys.map(&:to_s) == %w[eligible_for_skill_level_calculation]
+  end
+
+  # Same authority as authorize_consolidation_edit! minus the draft requirement:
+  # the author or oversight may toggle eligibility on their own published
+  # ranking. No new role gains the ability (V4 §8.1).
+  def authorize_skill_level_source_edit!
+    return true if oversight? || record_creator?(@consolidation)
+
+    render json: { error: "Forbidden" }, status: :forbidden
+    false
   end
 
 
@@ -188,6 +232,7 @@ class Api::V1::RankingConsolidationsController < ApplicationController
 
   def consolidation_params
     params.expect(ranking_consolidation: [ :name, :notes, :assessment_definition_id,
+                                           :eligible_for_skill_level_calculation,
                                            { assessment_session_ids: [] } ])
   end
 
@@ -266,6 +311,7 @@ class Api::V1::RankingConsolidationsController < ApplicationController
       status: consolidation.status,
       status_label: consolidation.status_label,
       published_at: consolidation.published_at,
+      eligible_for_skill_level_calculation: consolidation.eligible_for_skill_level_calculation,
       created_by_id: consolidation.created_by_id,
       assessment_definition: {
         id: consolidation.assessment_definition.id,

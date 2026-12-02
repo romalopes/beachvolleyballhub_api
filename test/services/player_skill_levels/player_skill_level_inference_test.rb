@@ -20,6 +20,8 @@ class PlayerSkillLevelInferenceTest < ActiveSupport::TestCase
 
   test "successfully infers skill level from published assessment session" do
     session = assessment_sessions(:published_with_scores)
+    session.eligible_for_skill_level_calculation = true
+    session.save!
     player = player_profiles(:john_player)
 
     result = PlayerSkillLevelInference.call(
@@ -37,6 +39,8 @@ class PlayerSkillLevelInferenceTest < ActiveSupport::TestCase
 
   test "successfully infers skill level from published ranking consolidation" do
     consolidation = @ranking_consolidation
+    consolidation.eligible_for_skill_level_calculation = true
+    consolidation.save!
     player = player_profiles(:john_player)
 
     result = PlayerSkillLevelInference.call(
@@ -68,7 +72,13 @@ class PlayerSkillLevelInferenceTest < ActiveSupport::TestCase
   end
 
   test "rejects unpublished ranking consolidation" do
-    consolidation = @ranking_consolidation
+    consolidation = RankingConsolidation.create!(
+      assessment_definition: assessment_definitions(:balanced),
+      name: "Draft ranking test",
+      status: "draft",
+      published_at: nil,
+      created_by: @admin
+    )
     player = player_profiles(:john_player)
 
     error = assert_raises(PlayerSkillLevelInference::Error) do
@@ -94,6 +104,6 @@ class PlayerSkillLevelInferenceTest < ActiveSupport::TestCase
       )
     end
 
-    assert_match(/no valid score/, error.message)
+    assert_match(/is not eligible/, error.message)
 end
   end

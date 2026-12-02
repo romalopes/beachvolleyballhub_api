@@ -37,11 +37,16 @@ class RankingConsolidationBuilder
   # empty default is safe because `validate_sessions!` refuses an empty set — a
   # caller that passes nothing by accident gets the "at least one session" error
   # rather than a silently empty consolidation.
-  def initialize(assessment_definition:, session_ids: nil, name: nil, notes: nil, current_user: nil)
+  #
+  # `eligible_for_skill_level_calculation` defaults to false (IDENTITY-270):
+  # enabling eligibility is an explicit author act, never a silent default.
+  def initialize(assessment_definition:, session_ids: nil, name: nil, notes: nil,
+                 eligible_for_skill_level_calculation: false, current_user: nil)
     @assessment_definition = assessment_definition
     @session_ids = Array(session_ids).map(&:to_i).uniq
     @name = name
     @notes = notes
+    @eligible = ActiveModel::Type::Boolean.new.cast(eligible_for_skill_level_calculation) || false
     @current_user = current_user
   end
 
@@ -57,6 +62,7 @@ class RankingConsolidationBuilder
         assessment_definition: assessment_definition,
         name: name,
         notes: notes,
+        eligible_for_skill_level_calculation: @eligible,
         source_warnings: warnings,
         created_by: current_user
       )

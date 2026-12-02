@@ -483,4 +483,105 @@ class Api::V1::AssessmentSessionsControllerTest < ActionDispatch::IntegrationTes
     assert json["incomplete"].is_a?(Array)
     assert json["excluded"].is_a?(Array)
   end
+
+  # --- IDENTITY-270: skill-level source eligibility ---------------------------
+
+  test "create accepts the eligibility flag and serializes it" do
+    sign_in_as(@coach_user)
+    @token = Current.session.api_token
+
+    post_json "/api/v1/assessment_sessions", assessment_session: {
+      name: "Eligible from creation",
+      assessment_definition_id: @definition.id,
+      coach_profile_id: @coach_profile.id,
+      scheduled_on: Date.current.iso8601,
+      eligible_for_skill_level_calculation: true
+    }
+
+    assert_response :created
+    assert_equal true, json.dig("assessment_session", "eligible_for_skill_level_calculation")
+  end
+
+  test "create defaults eligibility to false when omitted" do
+    sign_in_as(@coach_user)
+    @token = Current.session.api_token
+
+    post_json "/api/v1/assessment_sessions", assessment_session: {
+      name: "Ineligible by default",
+      assessment_definition_id: @definition.id,
+      coach_profile_id: @coach_profile.id,
+      scheduled_on: Date.current.iso8601
+    }
+
+    assert_response :created
+    assert_equal false, json.dig("assessment_session", "eligible_for_skill_level_calculation")
+  end
+
+  test "the coach of record may toggle eligibility on a published session with a flag-only patch" do
+    sign_in_as(@coach_user)
+    @token = Current.session.api_token
+
+    session_record = AssessmentSession.create!(
+      name: "Published source",
+      assessment_definition: @definition,
+      coach_profile: @coach_profile,
+      created_by: @coach_user,
+      status: "published",
+      published_at: Time.current,
+      scheduled_on: Date.current
+    )
+
+    patch_json "/api/v1/assessment_sessions/#{session_record.id}",
+               assessment_session: { eligible_for_skill_level_calculation: true }
+    assert_response :success
+    assert_equal true, json.dig("assessment_session", "eligible_for_skill_level_calculation")
+
+    patch_json "/api/v1/assessment_sessions/#{session_record.id}",
+               assessment_session: { eligible_for_skill_level_calculation: false }
+    assert_response :success
+    assert_equal false, json.dig("assessment_session", "eligible_for_skill_level_calculation")
+  end
+
+  test "a published session still refuses any edit beyond eligibility" do
+    sign_in_as(@coach_user)
+    @token = Current.session.api_token
+
+    session_record = AssessmentSession.create!(
+      name: "Published source",
+      assessment_definition: @definition,
+      coach_profile: @coach_profile,
+      created_by: @coach_user,
+      status: "published",
+      published_at: Time.current,
+      scheduled_on: Date.current
+    )
+
+    patch_json "/api/v1/assessment_sessions/#{session_record.id}",
+               assessment_session: { name: "Rewritten", eligible_for_skill_level_calculation: true }
+    assert_response :unprocessable_entity
+    assert_match(/Only draft sessions can be modified/, json["error"].to_s)
+    assert_equal "Published source", session_record.reload.name
+  end
+
+  test "a coach who is neither the coach of record nor oversight may not toggle eligibility" do
+    sign_in_as(@coach_user)
+    @token = Current.session.api_token
+
+    session_record = AssessmentSession.create!(
+      name: "Published source",
+      assessment_definition: @definition,
+      coach_profile: @coach_profile,
+      created_by: @coach_user,
+      status: "published",
+      published_at: Time.current,
+      scheduled_on: Date.current
+    )
+
+    sign_in_as(users(:three)) # a coach, but not the coach of record
+    @token = Current.session.api_token
+    patch_json "/api/v1/assessment_sessions/#{session_record.id}",
+               assessment_session: { eligible_for_skill_level_calculation: true }
+    assert_response :forbidden
+    assert_equal false, session_record.reload.eligible_for_skill_level_calculation
+  end
 end
