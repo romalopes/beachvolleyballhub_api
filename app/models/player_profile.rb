@@ -134,6 +134,19 @@ class PlayerProfile < ApplicationRecord
 
   def full_name = display_name.presence || account&.full_name
 
+  # Returns the human-readable name of the official skill level source.
+  # Returns nil if no source is set.
+  def official_skill_level_source_name
+    return nil unless official_skill_level_source_type.present? && official_skill_level_source_id.present?
+
+    case official_skill_level_source_type
+    when "AssessmentSession"
+      AssessmentSession.find_by(id: official_skill_level_source_id)&.name
+    when "RankingConsolidation"
+      RankingConsolidation.find_by(id: official_skill_level_source_id)&.name
+    end
+  end
+
   source_column :display_name
 
   def merged?

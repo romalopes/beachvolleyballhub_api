@@ -74,7 +74,9 @@ module Api
         payload = @coach.as_json(
           only: PROFILE_ONLY,
           include: {
-            created_by: { only: %i[id name] },
+            # `name` is a User method, not a column: `only:` alone would drop
+            # it and the SPA would render an empty "Created By".
+            created_by: { only: %i[id], methods: :name },
             account: { only: :id, methods: :full_name }
           },
           methods: PROFILE_METHODS
@@ -254,7 +256,9 @@ module Api
         payload = profile.as_json(
           only: PROFILE_ONLY,
           include: {
-            created_by: { only: %i[id name] },
+            # `name` is a User method, not a column: `only:` alone would drop
+            # it and the SPA would render an empty "Created By".
+            created_by: { only: %i[id], methods: :name },
             account: { only: :id, methods: :full_name }
           },
           methods: PROFILE_METHODS

@@ -20,8 +20,8 @@ module Api
       PROFILE_ATTRS = %i[display_name email preferred_position level status visibility].freeze
 
       # Serializable output.
-      PROFILE_ONLY = %i[id account_id display_name email preferred_position level status visibility archived_at merged_into_profile_id merged_at created_at updated_at].freeze
-      PROFILE_METHODS = %i[full_name account_status player_profile_id].freeze
+      PROFILE_ONLY = %i[id account_id display_name email preferred_position level status visibility archived_at merged_into_profile_id merged_at created_at updated_at official_skill_level official_skill_level_score official_skill_level_source_type official_skill_level_source_id official_skill_level_calculated_at].freeze
+      PROFILE_METHODS = %i[full_name account_status player_profile_id official_skill_level_source_name].freeze
       DETAIL_METHODS = PROFILE_METHODS + %i[training_session_count]
 
       def index
@@ -73,7 +73,9 @@ module Api
         payload = @player.as_json(
           only: PROFILE_ONLY,
           include: {
-            created_by: { only: %i[id name] },
+            # `name` is a User method, not a column: `only:` alone would drop
+            # it and the SPA would render an empty "Created By".
+            created_by: { only: %i[id], methods: :name },
             account: { only: :id, methods: :full_name },
             training_session_participants: {
               only: %i[id status notes created_at],
@@ -443,7 +445,9 @@ module Api
         payload = profile.as_json(
           only: PROFILE_ONLY,
           include: {
-            created_by: { only: %i[id name] },
+            # `name` is a User method, not a column: `only:` alone would drop
+            # it and the SPA would render an empty "Created By".
+            created_by: { only: %i[id], methods: :name },
             account: { only: :id, methods: :full_name }
           },
           methods: PROFILE_METHODS
