@@ -6,13 +6,28 @@ module Api
       def show
         user = Current.user
         account = user.account
+        # Primary profiles: one per account (latest active updated_at, id tiebreak),
+        # or unlinked profile if no active linked profile exists.
+        if account
+          primary_player = PlayerProfile.where(account_id: account.id, status: "active")
+            .order("updated_at DESC, id DESC")
+            .first
+          primary_coach = CoachProfile.where(account_id: account.id, status: "active")
+            .order("updated_at DESC, id DESC")
+            .first
+        else
+          primary_player = nil
+          primary_coach = nil
+        end
         player_profiles = account ? account.player_profiles.order(:id).to_a : []
-        player_profile = player_profiles.first
         coach_profiles = account ? account.coach_profiles.order(:id).to_a : []
-        active_coach_profiles = coach_profiles.select { |profile| profile.status == "active" }
         # Keep a deterministic legacy default for older SPA clients. New clients
         # should use the complete collection and submit the chosen profile ID.
-        coach_profile = active_coach_profiles.first
+        # The `player_profile_id` / `coach_profile_id` below remain the legacy
+        # defaults (first profile by id), while the new `primary_*_profile_id`
+        # fields expose the "last active" primary per the plan.
+        legacy_player_profile = player_profiles.first
+        legacy_coach_profile = coach_profiles.select { |profile| profile.status == "active" }.first
         payload = {
           id: user.id,
           name: user.name,
@@ -23,7 +38,8 @@ module Api
           # the "no coach profile yet" affordance, and `player_profile_id`
           # keeps the caller's own player row out of the assessable picker.
           account_id: account&.id,
-          player_profile_id: player_profile&.id,
+          player_profile_id: legacy_player_profile&.id,
+          primary_player_profile_id: primary_player&.id,
           player_profile_ids: player_profiles.map(&:id),
           player_profiles: player_profiles.map do |profile|
             {
@@ -33,6 +49,7 @@ module Api
               level: profile.level,
               status: profile.status,
               visibility: profile.visibility,
+              is_primary: profile.primary?,
               # Identity page shows merged profiles: the canonical id and merge
               # timestamp let it link to the surviving profile instead of
               # pretending the archived row is still current.
@@ -42,10 +59,27 @@ module Api
               official_skill_level_score: profile.official_skill_level_score,
               official_skill_level_source_type: profile.official_skill_level_source_type,
               official_skill_level_source_id: profile.official_skill_level_source_id,
-              official_skill_level_calculated_at: profile.official_skill_level_calculated_at
+              official_skill_level_calculated_at: profile.official_skill_level_calculated_at,
+              # Assessments for this profile
+              assessments: profile.assessments.active.map do |assessment|
+                {
+                  id: assessment.id,
+                  status: assessment.status,
+                  created_at: assessment.created_at,
+                  updated_at: assessment.updated_at,
+                  # Assessment definition details
+                  assessment_definition_id: assessment.assessment_definition_id,
+                  assessment_definition_name: assessment.assessment_definition&.name,
+                  # Coach who recorded the assessment
+                  coach_profile_id: assessment.coach_profile_id,
+                  # Assessment session
+                  assessment_session_id: assessment.assessment_session_id,
+                }
+              end
             }
           end,
-          coach_profile_id: coach_profile&.id,
+          coach_profile_id: legacy_coach_profile&.id,
+          primary_coach_profile_id: primary_coach&.id,
           coach_profile_ids: coach_profiles.map(&:id),
           coach_profiles: coach_profiles.map do |profile|
             {
@@ -53,7 +87,8 @@ module Api
               display_name: profile.display_name,
               coaching_level: profile.coaching_level,
               qualifications: profile.qualifications,
-              status: profile.status
+              status: profile.status,
+              is_primary: profile.primary?
             }
           end,
           organisation_memberships: account ? account.organisation_memberships.includes(:organisation).order(:id).map do |membership|

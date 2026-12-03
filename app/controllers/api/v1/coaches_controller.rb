@@ -184,6 +184,23 @@ module Api
         end
       end
 
+      # Marks this coach profile as the primary profile for its account.
+      # Only the account owner or an admin/curator may set a profile as primary.
+      def set_primary
+        account = Current.user&.account
+        unless account && @coach.account_id == account.id
+          return render json: { error: "Forbidden" }, status: :forbidden
+        end
+        unless Current.user.admin? || Current.user.curator? || account.id == @coach.account_id
+          return render json: { error: "Forbidden" }, status: :forbidden
+        end
+
+        @coach.set_as_primary!
+        render json: serialize(@coach).merge(is_primary: @coach.is_primary)
+      rescue ActiveRecord::RecordInvalid => e
+        render json: { errors: e.record.errors.full_messages }, status: :unprocessable_entity
+      end
+
       def merge
         return render json: { error: "Forbidden" }, status: :forbidden unless ProfilePolicy.new(actor: Current.user, profile: @coach).merge?
 

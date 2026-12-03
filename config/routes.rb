@@ -174,10 +174,14 @@ Rails.application.routes.draw do
           post :merge
           post :calculate_skill_level
           get :skill_level_sources
+          patch :set_primary
         end
       end
       resources :coaches, only: %i[index show create update destroy] do
-        member { post :merge }
+        member do
+          post :merge
+          patch :set_primary
+        end
       end
       resources :locations, only: %i[index show create update destroy] do
         member do

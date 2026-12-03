@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_062535) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -208,7 +208,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["analysis_request_video_id", "timestamp_seconds"], name: "index_analysis_request_annotations_on_video_and_timestamp"
     t.index ["analysis_request_video_id"], name: "idx_on_analysis_request_video_id_b8d17b9801"
     t.index ["author_id"], name: "index_analysis_request_annotations_on_author_id"
-    t.check_constraint "annotation_type::text = ANY (ARRAY['text'::character varying, 'drawing'::character varying, 'telestration'::character varying]::text[])", name: "analysis_request_annotations_annotation_type_check"
+    t.check_constraint "annotation_type::text = ANY (ARRAY['text'::character varying::text, 'drawing'::character varying::text, 'telestration'::character varying::text])", name: "analysis_request_annotations_annotation_type_check"
     t.check_constraint "timestamp_seconds >= 0", name: "analysis_request_annotations_timestamp_check"
   end
 
@@ -222,7 +222,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["analysis_request_id", "created_at"], name: "idx_on_analysis_request_id_created_at_553babb2a3"
     t.index ["analysis_request_id"], name: "index_analysis_request_documents_on_analysis_request_id"
     t.index ["uploaded_by_id"], name: "index_analysis_request_documents_on_uploaded_by_id"
-    t.check_constraint "document_type::text = ANY (ARRAY['report'::character varying, 'annotated_video'::character varying, 'raw_video'::character varying, 'other'::character varying]::text[])", name: "analysis_request_documents_document_type_check"
+    t.check_constraint "document_type::text = ANY (ARRAY['report'::character varying::text, 'annotated_video'::character varying::text, 'raw_video'::character varying::text, 'other'::character varying::text])", name: "analysis_request_documents_document_type_check"
   end
 
   create_table "analysis_request_internal_notes", force: :cascade do |t|
@@ -251,7 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["sent_at"], name: "index_analysis_request_invoices_on_sent_at"
     t.index ["status"], name: "index_analysis_request_invoices_on_status"
     t.check_constraint "amount_cents > 0", name: "analysis_request_invoices_amount_cents_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'sent'::character varying, 'paid'::character varying, 'overdue'::character varying, 'cancelled'::character varying, 'refunded'::character varying]::text[])", name: "analysis_request_invoices_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'paid'::character varying::text, 'overdue'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text])", name: "analysis_request_invoices_status_check"
   end
 
   create_table "analysis_request_messages", force: :cascade do |t|
@@ -281,7 +281,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["analysis_request_id", "position"], name: "idx_on_analysis_request_id_position_9a11e13c9b"
     t.index ["analysis_request_id"], name: "index_analysis_request_videos_on_analysis_request_id"
     t.index ["video_id"], name: "index_analysis_request_videos_on_video_id"
-    t.check_constraint "source_type::text = ANY (ARRAY['external'::character varying, 'upload'::character varying]::text[])", name: "analysis_request_videos_source_type_check"
+    t.check_constraint "source_type::text = ANY (ARRAY['external'::character varying::text, 'upload'::character varying::text])", name: "analysis_request_videos_source_type_check"
   end
 
   create_table "analysis_requests", force: :cascade do |t|
@@ -322,8 +322,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["player_profile_id"], name: "index_analysis_requests_on_player_profile_id"
     t.index ["reference"], name: "index_analysis_requests_on_reference", unique: true
     t.index ["workflow_status"], name: "index_analysis_requests_on_workflow_status"
-    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying, 'invoice_sent'::character varying, 'paid'::character varying, 'overdue'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'complimentary'::character varying]::text[])", name: "analysis_requests_payment_status_check"
-    t.check_constraint "workflow_status::text = ANY (ARRAY['submitted'::character varying, 'under_review'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'quoted'::character varying, 'awaiting_payment'::character varying, 'in_progress'::character varying, 'awaiting_submitter'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "analysis_requests_workflow_status_check"
+    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'invoice_sent'::character varying::text, 'paid'::character varying::text, 'overdue'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text, 'complimentary'::character varying::text])", name: "analysis_requests_payment_status_check"
+    t.check_constraint "workflow_status::text = ANY (ARRAY['submitted'::character varying::text, 'under_review'::character varying::text, 'accepted'::character varying::text, 'rejected'::character varying::text, 'quoted'::character varying::text, 'awaiting_payment'::character varying::text, 'in_progress'::character varying::text, 'awaiting_submitter'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "analysis_requests_workflow_status_check"
   end
 
   create_table "analysis_videos", force: :cascade do |t|
@@ -458,7 +458,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["visibility"], name: "index_assessment_sessions_on_visibility"
     t.check_constraint "status::text <> 'published'::text OR published_at IS NOT NULL", name: "assessment_sessions_published_requires_timestamp"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'published'::character varying::text, 'withdrawn'::character varying::text])", name: "assessment_sessions_status"
-    t.check_constraint "visibility::text = ANY (ARRAY['public'::character varying, 'unlisted'::character varying, 'internal'::character varying, 'private'::character varying]::text[])", name: "assessment_sessions_visibility_check"
+    t.check_constraint "visibility::text = ANY (ARRAY['public'::character varying::text, 'unlisted'::character varying::text, 'internal'::character varying::text, 'private'::character varying::text])", name: "assessment_sessions_visibility_check"
   end
 
   create_table "assessments", force: :cascade do |t|
@@ -618,7 +618,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.bigint "account_id"
     t.string "email"
     t.string "slug"
+    t.boolean "is_primary", default: false, null: false
     t.index ["account_id"], name: "index_coach_profiles_on_account_id"
+    t.index ["account_id"], name: "index_coach_profiles_on_account_id_is_primary", unique: true, where: "(is_primary = true)"
     t.index ["created_by_account_id"], name: "index_coach_profiles_on_created_by_account_id"
     t.index ["created_by_id"], name: "index_coach_profiles_on_created_by_id"
     t.index ["merged_by_account_id"], name: "index_coach_profiles_on_merged_by_account_id"
@@ -627,8 +629,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["status"], name: "index_coach_profiles_on_status"
     t.index ["visibility"], name: "index_coach_profiles_on_visibility"
     t.check_constraint "merged_at IS NULL OR merged_into_profile_id IS NOT NULL AND archived_at IS NOT NULL", name: "coach_profiles_merge_state_consistent"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'archived'::character varying]::text[])", name: "coach_profiles_status"
-    t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying, 'private'::character varying]::text[])", name: "coach_profiles_visibility"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text])", name: "coach_profiles_status"
+    t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying::text, 'private'::character varying::text])", name: "coach_profiles_visibility"
   end
 
   create_table "contact_details", force: :cascade do |t|
@@ -1042,7 +1044,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.string "official_skill_level_source_type"
     t.bigint "official_skill_level_source_id"
     t.datetime "official_skill_level_calculated_at"
+    t.boolean "is_primary", default: false, null: false
     t.index ["account_id"], name: "index_player_profiles_on_account_id"
+    t.index ["account_id"], name: "index_player_profiles_on_account_id_is_primary", unique: true, where: "(is_primary = true)"
     t.index ["created_by_account_id"], name: "index_player_profiles_on_created_by_account_id"
     t.index ["created_by_id"], name: "index_player_profiles_on_created_by_id"
     t.index ["merged_by_account_id"], name: "index_player_profiles_on_merged_by_account_id"
@@ -1053,8 +1057,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["status"], name: "index_player_profiles_on_status"
     t.index ["visibility"], name: "index_player_profiles_on_visibility"
     t.check_constraint "merged_at IS NULL OR merged_into_profile_id IS NOT NULL AND archived_at IS NOT NULL", name: "player_profiles_merge_state_consistent"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'archived'::character varying]::text[])", name: "player_profiles_status"
-    t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying, 'private'::character varying]::text[])", name: "player_profiles_visibility"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text])", name: "player_profiles_status"
+    t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying::text, 'private'::character varying::text])", name: "player_profiles_visibility"
   end
 
   create_table "profile_merges", force: :cascade do |t|

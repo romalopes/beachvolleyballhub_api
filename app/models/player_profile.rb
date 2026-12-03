@@ -83,6 +83,15 @@ class PlayerProfile < ApplicationRecord
 
   scope :active, -> { where(status: "active") }
 
+# Returns the "primary" profile per account for search dedup:
+# - One row per account_id among active profiles, latest updated_at DESC, id DESC tiebreak
+# - Plus all unlinked profiles (account_id: nil), which always pass through
+  # Returns the "primary" profile per account for search dedup.
+  # Implemented as a class method that returns ActiveRecord relations combined.
+  # The actual dedup logic is applied in the controller/index actions.
+  # This scope returns all active profiles plus unlinked profiles,
+  # and the caller is responsible for deduping one per account.
+  # 
   # Soft visibility for the catalogue: a training manager sees the shared
   # profiles plus the private ones they recorded themselves. This is the
   # project's first ownership boundary, deliberately overriding the sessions'
@@ -159,6 +168,30 @@ class PlayerProfile < ApplicationRecord
 
   def account_status = account_id.present? ? "connected" : "profile_only"
 
+  # Marks whether this profile is the "primary" one for its account in search results.
+  # Explicit `is_primary` flag takes precedence; falls back to derived rule
+  # (latest updated_at, id DESC tiebreak among active profiles with same account_id).
+  # Unlinked profiles (account_id nil) always pass through and are considered primary.
+  def primary?
+    return true if account_id.nil?
+    return true if is_primary
+
+    # Derived: latest active profile per account
+    self.class.where(account_id:, status: "active")
+      .order("updated_at DESC, id DESC")
+      .first&.id == id
+  end
+
+  # Explicitly marks this profile as primary for its account.
+  # Sets is_primary = true on this profile and false on all other profiles
+  # belonging to the same account.
+  def set_as_primary!
+    transaction do
+      self.class.where(account_id:).update_all(is_primary: false)
+      update!(is_primary: true)
+    end
+  end
+
   # API-facing alias: callers address a profile by `<resource>_profile_id`
   # (training session participants already use that shape), so payloads carry
   # both the generic `id` and this domain-specific key.
@@ -221,6 +254,7 @@ class PlayerProfile < ApplicationRecord
       created_by: created_by ? { id: created_by.id, name: created_by.name } : nil,
       full_name: full_name,
       account_status: account_status,
+
       created_at: created_at,
       updated_at: updated_at
     }

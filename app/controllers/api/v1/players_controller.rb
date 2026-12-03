@@ -13,7 +13,7 @@ module Api
       include ProfileCreationMemberships
 
       before_action :require_authentication
-      before_action :set_player, only: %i[show update merge destroy calculate_skill_level skill_level_sources]
+      before_action :set_player, only: %i[show update merge destroy calculate_skill_level skill_level_sources set_primary]
       before_action :validate_status_filter!, only: :index
 
       # Permitted input.
@@ -58,10 +58,39 @@ module Api
 
         records, meta = paginate(players)
 
-        render json: {
-          data: records.map { |profile| serialize(profile) },
-          meta: meta
-        }
+      # Dedup: one primary profile per account when searching with ?q=
+      # Primary = active profile with latest updated_at, id DESC tiebreak
+      # Plus unlinked profiles (account_id: nil) always pass through
+      if params[:q].present?
+        # Sort by updated_at DESC, id DESC so primary (latest) comes first per account
+        sorted_records = records.sort_by { |p| [-p.updated_at.to_i, -p.id.to_i] }
+        # Dedup the sorted records array: keep first profile per account_id, plus unlinked
+        seen_account_ids = Set.new
+        deduped = sorted_records.reject do |profile|
+          if profile.account_id.nil?
+            # Always include unlinked profiles
+            false
+          else
+            seen_account_ids.include?(profile.account_id)
+          end
+        end
+        # For linked profiles, keep only the first per account (already sorted by updated_at DESC)
+        grouped = {}
+        sorted_records.each do |p|
+          acct_id = p.account_id
+          if acct_id.nil?
+            grouped[nil] ||= p
+          elsif !grouped.key?(acct_id)
+            grouped[acct_id] = p
+          end
+        end
+        records = (grouped.values + deduped)
+      end
+
+      render json: {
+        data: records.map { |profile| serialize(profile) },
+        meta: meta
+      }
       end
 
       # Soft visibility: a private player is 404 to a coach who neither owns
@@ -290,6 +319,22 @@ module Api
         else
           render json: { errors: @player.errors.full_messages }, status: :unprocessable_entity
         end
+      end
+
+      # Marks this player profile as the primary profile for its account.
+      # Admin, curator, or the account owner may set a profile as primary.
+      def set_primary
+        unless Current.user.admin? || Current.user.curator?
+          account = Current.user&.account
+          unless account && @player.account_id == account.id
+            return render json: { error: "Forbidden" }, status: :forbidden
+          end
+        end
+
+        @player.set_as_primary!
+        render json: serialize(@player).merge(is_primary: @player.is_primary)
+      rescue ActiveRecord::RecordInvalid => e
+        render json: { errors: e.record.errors.full_messages }, status: :unprocessable_entity
       end
 
       def merge
