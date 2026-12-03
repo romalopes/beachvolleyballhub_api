@@ -60,8 +60,15 @@ module Api
               official_skill_level_source_type: profile.official_skill_level_source_type,
               official_skill_level_source_id: profile.official_skill_level_source_id,
               official_skill_level_calculated_at: profile.official_skill_level_calculated_at,
-              # Assessments for this profile
-              assessments: profile.assessments.active.map do |assessment|
+              # Assessments for this profile. Serialized with the same fields the
+              # assessments catalogue shows (coach, session, date, recorder and
+              # canonical score) so the Identity card can render catalogue-style
+              # rows from this single payload. `/assessments` itself is gated to
+              # training managers, so the player's own page cannot reuse it.
+              assessments: profile.assessments.active
+                .includes(:assessment_definition, :assessment_session,
+                          { coach_profile: :account }, :created_by)
+                .map do |assessment|
                 {
                   id: assessment.id,
                   status: assessment.status,
@@ -72,8 +79,29 @@ module Api
                   assessment_definition_name: assessment.assessment_definition&.name,
                   # Coach who recorded the assessment
                   coach_profile_id: assessment.coach_profile_id,
+                  coach_name: assessment.coach_profile&.display_name,
+                  coach_account_name: assessment.coach_profile&.account&.full_name&.presence,
                   # Assessment session
                   assessment_session_id: assessment.assessment_session_id,
+                  assessment_session: assessment.assessment_session && {
+                    id: assessment.assessment_session.id,
+                    name: assessment.assessment_session.name,
+                    scheduled_on: assessment.assessment_session.scheduled_on,
+                    public_slug: assessment.assessment_session.public_slug
+                  },
+                  assessment_session_name: assessment.assessment_session&.name,
+                  assessment_session_scheduled_on: assessment.assessment_session&.scheduled_on,
+                  # Canonical score plus the display scales the SPA shows
+                  score: assessment.score,
+                  scale: assessment.scale,
+                  reported_value: assessment.reported_value,
+                  ten_scale: assessment.ten_scale,
+                  five_scale: assessment.five_scale,
+                  # Provenance: who recorded the row (nil-safe, like the catalogue)
+                  created_by: assessment.created_by && {
+                    id: assessment.created_by.id,
+                    name: assessment.created_by.name
+                  }
                 }
               end
             }
