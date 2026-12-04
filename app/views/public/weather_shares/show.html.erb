@@ -141,7 +141,10 @@
             <% else %>
               <div class="preview-time">
                 <span class="preview-time-label">Current conditions</span>
-                <span class="preview-time-value">Now</span>
+                <span class="preview-time-value preview-time-value--<%= @snapshot.volleyball_label.downcase %>">
+                  <% time = Time.current.in_time_zone(@snapshot.timezone) %>
+                  <%= time.strftime('%a %-d %b · %H:%M').to_s %>
+                </span>
               </div>
             <% end %>
           </div>
