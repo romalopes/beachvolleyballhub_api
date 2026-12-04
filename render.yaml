@@ -24,7 +24,7 @@ services:
       - key: APP_HOST
         sync: false
       - key: MIGRATE_ON_BOOT
-        value: "false"
+        value: "true"
       - key: GEOCODING_ENABLED
         value: "true"
       - key: GEOCODING_PROVIDER
@@ -119,7 +119,7 @@ services:
       # Migrations run once in the web service's pre-deploy command. Avoid a
       # web/worker boot race in bin/docker-entrypoint.
       - key: MIGRATE_ON_BOOT
-        value: "false"
+        value: "true"
       - key: FRONTEND_URL
         value: https://beachvolleyballhub.com
       - key: APP_HOST
