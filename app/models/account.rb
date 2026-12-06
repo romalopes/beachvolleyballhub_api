@@ -5,6 +5,7 @@ class Account < ApplicationRecord
 
   belongs_to :user
   has_one :account_address, dependent: :destroy
+  has_one :account_profile, dependent: :destroy
   has_one :contact_detail, inverse_of: :account, dependent: :destroy, autosave: true
   has_many :player_profiles, dependent: :restrict_with_error
   has_many :coach_profiles, dependent: :restrict_with_error

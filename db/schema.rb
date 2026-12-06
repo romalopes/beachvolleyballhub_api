@@ -62,6 +62,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
     t.check_constraint "visibility::text = ANY (ARRAY['public'::character varying, 'friends'::character varying, 'private'::character varying]::text[])", name: "account_locations_visibility_check"
   end
 
+  create_table "account_profiles", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "display_name"
+    t.text "bio"
+    t.string "nationality"
+    t.string "languages"
+    t.integer "years_experience", default: 0
+    t.string "website"
+    t.string "profile_visibility", default: "private", null: false
+    t.jsonb "section_visibility", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_account_profiles_on_account_id", unique: true
+    t.check_constraint "profile_visibility::text = ANY (ARRAY['public'::character varying, 'private'::character varying]::text[])", name: "account_profiles_visibility"
+  end
+
   create_table "accounts", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
@@ -1076,6 +1092,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
     t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying, 'private'::character varying]::text[])", name: "player_profiles_visibility"
   end
 
+  create_table "profile_history_entries", force: :cascade do |t|
+    t.bigint "player_profile_id"
+    t.bigint "coach_profile_id"
+    t.bigint "organisation_id"
+    t.string "kind", null: false
+    t.string "source", default: "self_reported", null: false
+    t.string "title", null: false
+    t.string "partner_name"
+    t.string "result"
+    t.string "division_label"
+    t.date "starts_on"
+    t.date "ends_on"
+    t.integer "position", default: 0, null: false
+    t.text "notes"
+    t.string "visibility", default: "private", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["coach_profile_id", "kind"], name: "index_profile_history_entries_on_coach_profile_id_and_kind"
+    t.index ["coach_profile_id"], name: "index_profile_history_entries_on_coach_profile_id"
+    t.index ["organisation_id"], name: "index_profile_history_entries_on_organisation_id"
+    t.index ["player_profile_id", "coach_profile_id"], name: "idx_on_player_profile_id_coach_profile_id_6147927199"
+    t.index ["player_profile_id", "kind"], name: "index_profile_history_entries_on_player_profile_id_and_kind"
+    t.index ["player_profile_id"], name: "index_profile_history_entries_on_player_profile_id"
+    t.check_constraint "(player_profile_id IS NOT NULL) <> (coach_profile_id IS NOT NULL)", name: "profile_history_entries_one_owner"
+    t.check_constraint "kind::text = ANY (ARRAY['tournament'::character varying, 'team'::character varying, 'partnership'::character varying, 'organisation'::character varying, 'achievement'::character varying, 'training'::character varying, 'qualification'::character varying, 'upcoming'::character varying, 'experience'::character varying]::text[])", name: "profile_history_entries_kind"
+    t.check_constraint "source::text = 'self_reported'::text", name: "profile_history_entries_source"
+    t.check_constraint "visibility::text = ANY (ARRAY['public'::character varying, 'private'::character varying]::text[])", name: "profile_history_entries_visibility"
+  end
+
   create_table "profile_merges", force: :cascade do |t|
     t.string "source_profile_type", null: false
     t.bigint "source_profile_id", null: false
@@ -1679,6 +1724,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
   add_foreign_key "account_invitations", "users", column: "used_by_id"
   add_foreign_key "account_locations", "accounts"
   add_foreign_key "account_locations", "locations"
+  add_foreign_key "account_profiles", "accounts"
   add_foreign_key "accounts", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -1787,6 +1833,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
   add_foreign_key "player_profiles", "accounts", on_delete: :restrict
   add_foreign_key "player_profiles", "player_profiles", column: "merged_into_profile_id"
   add_foreign_key "player_profiles", "users", column: "created_by_id"
+  add_foreign_key "profile_history_entries", "coach_profiles"
+  add_foreign_key "profile_history_entries", "organisations"
+  add_foreign_key "profile_history_entries", "player_profiles"
   add_foreign_key "profile_merges", "accounts", column: "merged_by_account_id"
   add_foreign_key "ranking_consolidation_rows", "player_profiles"
   add_foreign_key "ranking_consolidation_rows", "ranking_consolidations"

@@ -5,6 +5,9 @@ module Sluggable
     # Slug is generated on creation only, not on subsequent saves
     # The canonical slug is set after initial save in a callback
     before_create :generate_slug_on_create
+
+    # Validate slug format and reserved words
+    validate :validate_slug_format
   end
 
   class_methods do
@@ -19,30 +22,16 @@ module Sluggable
     def max_slug_length
       60
     end
-  end
 
-  private
+    # Reserved slugs that cannot be used as custom slugs
+    def reserved_slugs
+      @reserved_slugs ||= []
+    end
 
-  # Generate slug only on record creation, never on update
-  def generate_slug_on_create
-    return if persisted? && !new_record?
-
-    # Only generate if slug is not already set
-    return if slug.present?
-
-    # Use the source column to generate the base slug
-    column = self.class.source_column
-    return unless column
-
-    # Normalise the source value
-    base = public_send(column).to_s.parameterize
-    base = "item" if base.blank?
-
-    # Truncate to max length, preserving hyphenated structure
-    self.slug = truncate_slug(base, self.class.max_slug_length)
-
-    # Ensure uniqueness with deterministic suffixes
-    ensure_slug_uniqueness
+    # Check if a slug is reserved
+    def reserved_slug?(slug)
+      reserved_slugs.include?(slug.parameterize.downcase)
+    end
   end
 
   # Truncate slug while preserving readability
@@ -92,30 +81,42 @@ module Sluggable
     scope.exists?
   end
 
-  # Scope resolver for finding records by slug, ID, or alias
-  # Used by controllers to resolve resources safely
-  def self.resolve_resource(identifier, resource_class, current_account = nil)
-    # Try as numeric ID first
-    begin
-      id = identifier.to_i
-      if id > 0
-        record = resource_class.find_by(id: id)
-        return record if record && authorized?(record, current_account)
-      end
-    rescue ArgumentError
-      # Not a valid numeric ID, continue to slug resolution
+  # Validate slug format and reserved words
+  def validate_slug_format
+    return if slug.blank?
+    unless slug.match?(/\A[a-z0-9]([a-z0-9-]*[a-z0-9])?\z/)
+      errors.add(:slug, "format is invalid - use only lowercase letters, numbers, and hyphens")
     end
 
-    # Try as canonical slug
-    record = resource_class.find_by(slug: identifier)
-    return record if record && authorized?(record, current_account)
+    # Check for reserved words
+    self.class.reserved_slugs.each do |reserved|
+      if slug.parameterize.downcase == reserved
+        errors.add(:slug, "is a reserved word and cannot be used as a custom slug")
+        break
+      end
+    end
+  end
 
-    # Try as historical alias
-    record = resource_class.find_by_alias(identifier)
-    return record if record && authorized?(record, current_account)
+  # Generate slug only on record creation, never on update
+  def generate_slug_on_create
+    return if persisted? && !new_record?
 
-    # Record not found
-    nil
+    # Only generate if slug is not already set
+    return if slug.present?
+
+    # Use the source column to generate the base slug
+    column = self.class.source_column
+    return unless column
+
+    # Normalise the source value
+    base = public_send(column).to_s.parameterize
+    base = "item" if base.blank?
+
+    # Truncate to max length, preserving hyphenated structure
+    self.slug = truncate_slug(base, self.class.max_slug_length)
+
+    # Ensure uniqueness with deterministic suffixes
+    ensure_slug_uniqueness
   end
 
   # Authorisation check for resolved records
