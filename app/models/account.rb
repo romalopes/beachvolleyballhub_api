@@ -23,6 +23,10 @@ class Account < ApplicationRecord
   has_one :notification_preference, dependent: :destroy
   has_one :weather_advisor_preference, dependent: :destroy
   has_many :weather_advisor_location_preferences, dependent: :destroy
+  has_many :account_locations, dependent: :destroy
+  has_many :active_account_locations,
+           -> { where(ended_at: nil) },
+           class_name: "AccountLocation"
 
   # Billing (IDENTITY-116). A personal Account is the billable owner of Player and
   # Coach subscriptions. Billing records are deliberately *not* cascaded from the

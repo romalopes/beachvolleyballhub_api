@@ -27,6 +27,7 @@ class Location < ApplicationRecord
              inverse_of: :canonical_location
   has_many :tournaments, dependent: :restrict_with_error
   has_many :weather_advisor_location_preferences, dependent: :destroy
+  has_many :account_locations, dependent: :restrict_with_error
 
   accepts_nested_attributes_for :aliases, allow_destroy: true
 

@@ -192,6 +192,10 @@ Rails.application.routes.draw do
         end
         resources :courts, only: %i[index create update destroy]
       end
+
+      # Account-owned personal location assignments (Origin, Base, Current)
+      resources :account_locations, path: "account/locations", only: %i[index create update destroy]
+
       resources :tournaments, only: [ :index, :show, :create, :update, :destroy ] do
         member do
           patch :archive

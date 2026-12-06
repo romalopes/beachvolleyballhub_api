@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_062535) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -45,6 +45,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_062535) do
     t.index ["status"], name: "index_account_invitations_on_status"
     t.index ["token_digest"], name: "index_account_invitations_on_token_digest", unique: true
     t.index ["used_by_id"], name: "index_account_invitations_on_used_by_id"
+  end
+
+  create_table "account_locations", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "location_id", null: false
+    t.string "role", null: false
+    t.string "visibility", default: "private", null: false
+    t.timestamptz "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "role"], name: "index_account_locations_active_per_role", unique: true, where: "(ended_at IS NULL)"
+    t.index ["account_id"], name: "index_account_locations_on_account_id"
+    t.index ["location_id"], name: "index_account_locations_on_location_id"
+    t.check_constraint "role::text = ANY (ARRAY['origin'::character varying, 'base'::character varying, 'current'::character varying]::text[])", name: "account_locations_role_check"
+    t.check_constraint "visibility::text = ANY (ARRAY['public'::character varying, 'friends'::character varying, 'private'::character varying]::text[])", name: "account_locations_visibility_check"
   end
 
   create_table "accounts", force: :cascade do |t|
@@ -1662,6 +1677,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_062535) do
   add_foreign_key "account_addresses", "accounts"
   add_foreign_key "account_invitations", "users", column: "invited_by_id"
   add_foreign_key "account_invitations", "users", column: "used_by_id"
+  add_foreign_key "account_locations", "accounts"
+  add_foreign_key "account_locations", "locations"
   add_foreign_key "accounts", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
