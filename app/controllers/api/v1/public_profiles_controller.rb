@@ -146,7 +146,10 @@ class Api::V1::PublicProfilesController < ApplicationController
   end
 
   def profile_params
-    permitted = params.require(:account_profile).permit(
+    source = params[:account_profile].presence || params[:profile].presence
+    return ActionController::Parameters.new if source.blank?
+
+    permitted = source.permit(
       :display_name, :bio, :nationality, :languages, :years_experience,
       :website, :profile_visibility, section_visibility: {}
     )
