@@ -10,7 +10,7 @@ class Api::V1::PublicProfilesController < ApplicationController
 
   # GET /api/v1/public_profiles/:slug
   def show
-    render json: { profile: @profile.as_public_json(viewer: Current.user) }
+    render json: { profile: @profile.as_public_json(viewer: Current.user), tabs: @profile.tab_metadata(viewer: Current.user) }
   end
 
   # GET /api/v1/public_profiles/:slug/dashboard
@@ -55,7 +55,7 @@ class Api::V1::PublicProfilesController < ApplicationController
   # GET /api/v1/me/public_profile
   def me_show
     # Owner can always see their own profile, even if private
-    render json: { profile: @profile.as_public_json(viewer: Current.user) }
+    render json: { profile: @profile.as_public_json(viewer: Current.user), tabs: @profile.tab_metadata(viewer: Current.user) }
   end
 
   # PATCH /api/v1/me/public_profile

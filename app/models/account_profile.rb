@@ -87,10 +87,33 @@ class AccountProfile < ApplicationRecord
       .sort_by { |e| [-e.starts_on.to_i, e.position] }
   end
 
+  # Tabs metadata for the public profile UI. Profile tab is always first.
+  # Player/Coach tabs appear only when the account has matching role profiles.
+  # Photos/Videos/Dashboard respect section visibility rules.
+  def tab_metadata(viewer: nil)
+    tabs = [{ key: "profile", label: "Profile", available: true }]
+
+    if account&.player_profiles&.active&.any?
+      tabs << { key: "player", label: "Player", available: true }
+    end
+
+    if account&.coach_profiles&.active&.any?
+      tabs << { key: "coach", label: "Coach", available: true }
+    end
+
+    tabs << { key: "dashboard", label: "Dashboard", available: true }
+    tabs << { key: "photos", label: "Photos", available: section_public?(:photos) }
+    tabs << { key: "videos", label: "Videos", available: section_public?(:videos) }
+    tabs << { key: "about", label: "About", available: section_public?(:about) }
+    tabs
+  end
+
   # Serialization for the public API
   def as_public_json(viewer: nil)
     {
-      display_name: display_name,
+      account_id: account_id,
+      slug: account&.slug,
+      display_name: display_name.presence || account&.full_name,
       bio: bio,
       nationality: nationality,
       languages: languages,

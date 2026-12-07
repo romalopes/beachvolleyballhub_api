@@ -104,6 +104,7 @@ module Api
         address = account.account_address
         payload = {
           id: account.id,
+          slug: account.slug,
           first_name: include_contact ? account.first_name : nil,
           last_name: include_contact ? account.last_name : nil,
           full_name: account.full_name.presence || "Account ##{account.id}",

@@ -38,6 +38,7 @@ module Api
           # the "no coach profile yet" affordance, and `player_profile_id`
           # keeps the caller's own player row out of the assessable picker.
           account_id: account&.id,
+          account_slug: account&.slug,
           player_profile_id: legacy_player_profile&.id,
           primary_player_profile_id: primary_player&.id,
           player_profile_ids: player_profiles.map(&:id),
