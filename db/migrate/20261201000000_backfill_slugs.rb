@@ -103,11 +103,11 @@ class BackfillSlugs < ActiveRecord::Migration[8.1]
 
     # Final verification
     say_with_time "Slug uniqueness verification" do
-      raise "Duplicate account slugs" unless Account.where.not(slug: nil).group(:slug).having("count(*) > 1").count.zero?
-      raise "Duplicate player profile slugs" unless PlayerProfile.where.not(slug: nil).group(:slug).having("count(*) > 1").count.zero?
-      raise "Duplicate coach profile slugs" unless CoachProfile.where.not(slug: nil).group(:slug).having("count(*) > 1").count.zero?
-      raise "Duplicate tournament slugs" unless Tournament.where.not(slug: nil).group(:slug).having("count(*) > 1").count.zero?
-      raise "Duplicate training session slugs" unless TrainingSession.where.not(slug: nil).group(:slug).having("count(*) > 1").count.zero?
+      raise "Duplicate account slugs" unless Account.where.not(slug: nil).group(:slug).having("count(*) > 1").count.empty?
+      raise "Duplicate player profile slugs" unless PlayerProfile.where.not(slug: nil).group(:slug).having("count(*) > 1").count.empty?
+      raise "Duplicate coach profile slugs" unless CoachProfile.where.not(slug: nil).group(:slug).having("count(*) > 1").count.empty?
+      raise "Duplicate tournament slugs" unless Tournament.where.not(slug: nil).group(:slug).having("count(*) > 1").count.empty?
+      raise "Duplicate training session slugs" unless TrainingSession.where.not(slug: nil).group(:slug).having("count(*) > 1").count.empty?
     end
   end
 

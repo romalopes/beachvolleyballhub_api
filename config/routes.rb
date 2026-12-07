@@ -592,30 +592,31 @@ Rails.application.routes.draw do
 
       resource :account, only: %i[show update], controller: "accounts"
       patch "account/password", to: "accounts#update_password"
-    end
-  end
 
-  # Public profile endpoint - accessible to anonymous visitors when the
-  # AccountProfile visibility is set to public.
-  get "/profiles/:slug", to: "public_profiles#show", as: :public_profile
-  get "/profiles/:slug/dashboard", to: "public_profiles#dashboard"
-  get "/profiles/:slug/player", to: "public_profiles#player"
-  get "/profiles/:slug/coach", to: "public_profiles#coach"
-  get "/profiles/:slug/photos", to: "public_profiles#photos"
-  get "/profiles/:slug/videos", to: "public_profiles#videos"
-  get "/profiles/:slug/about", to: "public_profiles#about"
+      # Public profile endpoint - accessible to anonymous visitors when the
+      # AccountProfile visibility is set to public.
+      get "/profiles/:slug", to: "public_profiles#show", as: :public_profile
+      get "/profiles/:slug/dashboard", to: "public_profiles#dashboard"
+            get "/profiles/:slug/player", to: "public_profiles#player"
+      get "/profiles/:slug/coach", to: "public_profiles#coach"
+      get "/profiles/:slug/photos", to: "public_profiles#photos"
+      get "/profiles/:slug/videos", to: "public_profiles#videos"
+      get "/profiles/:slug/about", to: "public_profiles#about"
 
-  # Owner endpoint - requires authentication
-  namespace :me do
-    resource :public_profile, controller: "public_profiles", only: %i[show update] do
-      get :preview
-      post :avatar; delete :avatar
-      post :cover_image; delete :cover_image
-    end
+      # Owner endpoint - requires authentication
+      namespace :me do
+        resource :public_profile, controller: "public_profiles", only: %i[show update] do
+          get :preview
+          post :avatar; delete :avatar
+          post :cover_image; delete :cover_image
+          end
   end
+end
 end
 
 # Public weather share page (no auth, serves HTML with OG metadata)
 # This route must be accessible at the frontend domain for WhatsApp previews
 get "weather/:public_token", to: "public/weather_shares#show", as: :public_weather_share
 end
+
+

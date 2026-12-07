@@ -51,6 +51,9 @@ class PlayerProfile < ApplicationRecord
   has_many :ranking_consolidation_rows, dependent: :restrict_with_error
   has_many :player_claims, dependent: :restrict_with_error
 
+  has_many :player_profile_history_entries, class_name: "ProfileHistoryEntry", dependent: :destroy, foreign_key: :player_profile_id
+  has_many :coach_profile_history_entries, class_name: "ProfileHistoryEntry", dependent: :destroy, foreign_key: :coach_profile_id
+
   has_many :groups, through: :account
 
   # Assessments are the player's coaching history, so a profile may never be

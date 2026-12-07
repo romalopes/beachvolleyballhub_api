@@ -33,6 +33,9 @@ class CoachProfile < ApplicationRecord
   has_many :player_claims, as: :claimable, dependent: :restrict_with_error
   has_many :assessment_sessions, dependent: :restrict_with_error
 
+  has_many :coach_profile_history_entries, class_name: "ProfileHistoryEntry", dependent: :destroy, foreign_key: :coach_profile_id
+  has_many :player_profile_history_entries, class_name: "ProfileHistoryEntry", dependent: :destroy, foreign_key: :player_profile_id
+
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :visibility, presence: true, inclusion: { in: VISIBILITIES }
   before_validation :ensure_display_name

@@ -25,6 +25,19 @@ class ProfileHistoryEntry < ApplicationRecord
   validates :visibility, inclusion: { in: %w[public private] }
   validate :one_profile_owner
 
+  # Scope for entries that are publicly visible on the public profile page.
+  # An entry is publicly visible if:
+  # - its own visibility is "public"
+  # - AND the parent AccountProfile is publicly visible
+  scope :visible_public, ->(viewer = nil) {
+    joins(player_profile: { account: :account_profile })
+      .where(visibility: "public", account_profiles: { profile_visibility: "public" })
+      .or(
+        joins(coach_profile: { account: :account_profile })
+          .where(visibility: "public", account_profiles: { profile_visibility: "public" })
+      )
+  }
+
   # When visibility is public the entry may appear on the public profile page.
   def publicly_visible?
     visibility == "public" && (player_profile&.account_profile&.publicly_visible? ||
@@ -33,6 +46,27 @@ class ProfileHistoryEntry < ApplicationRecord
 
   def self.ordered
     order("starts_on DESC, position ASC")
+  end
+
+  # Serialization for the public API
+  def as_public_json
+    {
+      id: id,
+      kind: kind,
+      source: source,
+      title: title,
+      partner_name: partner_name,
+      result: result,
+      division_label: division_label,
+      starts_on: starts_on,
+      ends_on: ends_on,
+      position: position,
+      notes: notes,
+      visibility: visibility,
+      player_profile_id: player_profile_id,
+      coach_profile_id: coach_profile_id,
+      organisation_id: organisation_id,
+    }
   end
 
   private

@@ -17,7 +17,7 @@ class AccountProfile < ApplicationRecord
 
   validates :profile_visibility, inclusion: { in: VISIBILITIES }
   validates :display_name, presence: true, if: -> { display_name.present? }
-  validates :website, url: { allow_blank: true }, if: -> { website.present? }
+  validates :website, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]), allow_blank: true }, if: -> { website.present? }
   validates :years_experience,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 },
             allow_nil: true
@@ -28,6 +28,18 @@ class AccountProfile < ApplicationRecord
     a.variant :thumb, resize: "100x100"
     a.variant :medium, resize: "400x400"
   end
+  # One-attached cover image
+  has_one_attached :cover_image do |a|
+    a.variant :large, resize: "800x400"
+  end
+
+  # Multiple attached photos for the gallery
+  has_many_attached :photos do |a|
+    a.variant :thumb, resize: "200x200"
+    a.variant :medium, resize: "600x600"
+    a.variant :large, resize: "1200x1200"
+  end
+
   # One-attached cover image
   has_one_attached :cover_image do |a|
     a.variant :large, resize: "800x400"
@@ -63,16 +75,16 @@ class AccountProfile < ApplicationRecord
   # Returns an ActiveRecord::Relation that the caller can paginate or
   # .map(&:as_public_json) at their discretion.
   def player_portfolio(viewer)
-    player_profile&.profile_history_entries
-      .visible_public(viewer)
-      .ordered
+    account&.player_profiles&.flat_map(&:player_profile_history_entries) || []
+      .select { |e| e.visible_public? }
+      .sort_by { |e| [-e.starts_on.to_i, e.position] }
   end
 
   # Coach portfolio entries visible to the given viewer.
   def coach_portfolio(viewer)
-    coach_profile&.profile_history_entries
-      .visible_public(viewer)
-      .ordered
+    account&.coach_profiles&.flat_map(&:coach_profile_history_entries) || []
+      .select { |e| e.visible_public? }
+      .sort_by { |e| [-e.starts_on.to_i, e.position] }
   end
 
   # Serialization for the public API
@@ -91,6 +103,16 @@ class AccountProfile < ApplicationRecord
         cover_image&.variant&.resized&.processed&.service_url("large"),
       section_visibility: section_visibility,
     }
+  end
+
+  # Returns public photos for the gallery
+  def public_photos
+    photos.select { |p| p.metadata[:visibility] == "public" || p.metadata[:visibility].blank? }
+  end
+
+  # Returns public videos for the gallery
+  def public_videos
+    account&.videos&.select { |v| v.published_and_shared? } || []
   end
 
   private

@@ -8,6 +8,7 @@ class Account < ApplicationRecord
   has_one :account_profile, dependent: :destroy
   has_one :contact_detail, inverse_of: :account, dependent: :destroy, autosave: true
   has_many :player_profiles, dependent: :restrict_with_error
+  has_many :profile_history_entries, through: :player_profiles
   has_many :coach_profiles, dependent: :restrict_with_error
   has_many :organisation_memberships, dependent: :restrict_with_error
   has_many :profile_organisation_memberships, as: :memberable, class_name: "OrganisationMembership", dependent: :restrict_with_error
@@ -17,6 +18,7 @@ class Account < ApplicationRecord
   has_many :tournament_follows, dependent: :destroy
     has_many :weather_share_snapshots, dependent: :destroy
     has_many :analysis_requests, dependent: :restrict_with_error
+    has_many :videos, through: :user
 
   # In-app notifications addressed to this account, and its channel switches.
   # A preference row is optional: its absence means the column defaults.

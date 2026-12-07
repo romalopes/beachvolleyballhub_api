@@ -16,7 +16,7 @@ end
 
 # Custom throttled responder (Rack::Attack 6.x: throttled_responder instead of throttled_response)
 Rack::Attack.throttled_responder = lambda do |env|
-  match_data = env['rack.attack.match_data'] || {}
+  match_data = env.fetch('rack.attack.match_data', {})
   now = match_data[:epoch_time] || Time.now.to_i
   retry_after = (match_data[:period] - (now % match_data[:period])).to_s
   [
