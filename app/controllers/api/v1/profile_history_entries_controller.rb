@@ -1,11 +1,17 @@
 # Profile history entry CRUD for owner-managed self-reported entries.
-class Api::V1::ProfileHistoryEntriesController < ApplicationController
+class Api::V1::ProfileHistoryEntriesController < Api::V1::ApplicationController
   before_action :require_authentication
   before_action :set_entry, only: %i[update destroy]
 
+  # GET /api/v1/me/public_profile/history_entries
+  def index
+    entries = owned_entries.ordered.includes(:player_profile, :coach_profile, :organisation)
+    render json: { profile_history_entries: entries.map(&:as_public_json) }
+  end
+
   # POST /api/v1/me/public_profile/history_entries
   def create
-    entry = current_account.profile_history_entries.build(entry_params)
+    entry = ProfileHistoryEntry.new(entry_params)
     authorize entry
     if entry.save
       render json: { profile_history_entry: entry.as_public_json }, status: :created
@@ -34,9 +40,19 @@ class Api::V1::ProfileHistoryEntriesController < ApplicationController
   private
 
   def set_entry
-    @entry = current_account.profile_history_entries.find(params[:id])
+    @entry = owned_entries.find(params[:id])
   rescue ActiveRecord::RecordNotFound
     render json: { error: "Not found" }, status: :not_found
+  end
+
+  def current_account
+    Current.user&.account || (raise Pundit::NotAuthorizedError, "must have an account")
+  end
+
+  def owned_entries
+    ProfileHistoryEntry.where(player_profile_id: current_account.player_profiles.select(:id)).or(
+      ProfileHistoryEntry.where(coach_profile_id: current_account.coach_profiles.select(:id))
+    )
   end
 
   def entry_params

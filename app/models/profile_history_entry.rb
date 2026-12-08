@@ -21,27 +21,38 @@ class ProfileHistoryEntry < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :source, inclusion: { in: SOURCES }
-  validates :title, presence: true
+  validates :title, presence: true, length: { maximum: 200 }
   validates :visibility, inclusion: { in: %w[public private] }
   validate :one_profile_owner
+  validate :ends_on_not_before_starts_on
 
-  # Scope for entries that are publicly visible on the public profile page.
-  # An entry is publicly visible if:
-  # - its own visibility is "public"
-  # - AND the parent AccountProfile is publicly visible
-  scope :visible_public, ->(viewer = nil) {
-    joins(player_profile: { account: :account_profile })
-      .where(visibility: "public", account_profiles: { profile_visibility: "public" })
-      .or(
-        joins(coach_profile: { account: :account_profile })
-          .where(visibility: "public", account_profiles: { profile_visibility: "public" })
-      )
+  # Public scope used by catalogue-style queries. Portfolio endpoints apply the
+  # additional role-section visibility check on AccountProfile.
+  scope :visible_public, -> {
+    public_accounts = AccountProfile.where(profile_visibility: "public").select(:account_id)
+    public_players = PlayerProfile.where(account_id: public_accounts).select(:id)
+    public_coaches = CoachProfile.where(account_id: public_accounts).select(:id)
+    where(visibility: "public").where(
+      "profile_history_entries.player_profile_id IN (?) OR profile_history_entries.coach_profile_id IN (?)",
+      public_players, public_coaches
+    )
   }
 
-  # When visibility is public the entry may appear on the public profile page.
+  def owner?(viewer)
+    return false unless viewer&.account
+    owning_profile&.account_id == viewer.account.id
+  end
+
+  def owning_profile
+    player_profile || coach_profile
+  end
+
+  # When visibility is public the entry may appear only on a public role tab.
   def publicly_visible?
-    visibility == "public" && (player_profile&.account_profile&.publicly_visible? ||
-                               coach_profile&.account_profile&.publicly_visible?)
+    return false unless visibility == "public"
+    profile = owning_profile&.account&.account_profile
+    return false unless profile&.publicly_visible?
+    profile.section_public?(player_profile_id.present? ? :player : :coach)
   end
 
   def self.ordered
@@ -66,10 +77,17 @@ class ProfileHistoryEntry < ApplicationRecord
       player_profile_id: player_profile_id,
       coach_profile_id: coach_profile_id,
       organisation_id: organisation_id,
+      profile_name: owning_profile&.display_name,
+      organisation_name: organisation&.name
     }
   end
 
   private
+
+  def ends_on_not_before_starts_on
+    return if starts_on.blank? || ends_on.blank? || ends_on >= starts_on
+    errors.add(:ends_on, "cannot be before the start date")
+  end
 
   def one_profile_owner
     xor = (player_profile_id.present?) ^ (coach_profile_id.present?)

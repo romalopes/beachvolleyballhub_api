@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1137,6 +1137,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
     t.check_constraint "source_profile_type::text = canonical_profile_type::text AND source_profile_id <> canonical_profile_id", name: "profile_merges_distinct_same_type"
   end
 
+  create_table "profile_photos", force: :cascade do |t|
+    t.bigint "account_profile_id", null: false
+    t.string "caption"
+    t.date "taken_on"
+    t.string "visibility", default: "private", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "featured", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_profile_id", "visibility", "position"], name: "index_profile_photos_public_gallery"
+    t.index ["account_profile_id"], name: "index_profile_photos_on_account_profile_id"
+    t.index ["account_profile_id"], name: "index_profile_photos_one_featured", unique: true, where: "featured"
+    t.check_constraint "\"position\" >= 0", name: "profile_photos_position_non_negative"
+    t.check_constraint "visibility::text = ANY (ARRAY['public'::character varying, 'private'::character varying]::text[])", name: "profile_photos_visibility"
+  end
+
   create_table "ranking_consolidation_rows", force: :cascade do |t|
     t.bigint "ranking_consolidation_id", null: false
     t.bigint "player_profile_id", null: false
@@ -1837,6 +1853,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_084013) do
   add_foreign_key "profile_history_entries", "organisations"
   add_foreign_key "profile_history_entries", "player_profiles"
   add_foreign_key "profile_merges", "accounts", column: "merged_by_account_id"
+  add_foreign_key "profile_photos", "account_profiles"
   add_foreign_key "ranking_consolidation_rows", "player_profiles"
   add_foreign_key "ranking_consolidation_rows", "ranking_consolidations"
   add_foreign_key "ranking_consolidation_sessions", "assessment_sessions"

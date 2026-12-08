@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= @profile.as_public_json[:display_name] %> | BeachVolleyballHub</title>
+  <meta name="description" content="<%= @description %>">
+  <link rel="canonical" href="<%= @canonical_url %>">
+  <meta property="og:title" content="<%= @profile.as_public_json[:display_name] %>">
+  <meta property="og:description" content="<%= @description %>">
+  <meta property="og:type" content="profile">
+  <meta property="og:url" content="<%= @canonical_url %>">
+  <meta property="og:site_name" content="BeachVolleyballHub">
+  <% if @image_url %><meta property="og:image" content="<%= @image_url %>"><% end %>
+  <meta name="twitter:card" content="<%= @image_url ? "summary_large_image" : "summary" %>">
+</head>
+<body>
+  <main>
+    <h1><%= @profile.as_public_json[:display_name] %></h1>
+    <% if @profile.bio.present? %><p><%= @profile.bio %></p><% end %>
+    <p><a href="<%= @canonical_url %>">View the interactive public profile</a></p>
+  </main>
+</body>
+</html>

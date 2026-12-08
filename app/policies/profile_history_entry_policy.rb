@@ -21,7 +21,7 @@ class ProfileHistoryEntryPolicy < ApplicationPolicy
 
   # Public entries from a public profile are visible to anyone
   def show?
-    record.publicly_visible? || owner?(user) || admin? || curator?
+    record.publicly_visible? || record.owner?(user) || admin? || curator?
   end
 
   # Admin may manage any entries
