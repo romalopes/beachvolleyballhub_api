@@ -68,3 +68,71 @@ class AccountTest < ActiveSupport::TestCase
     assert_not ContactDetail.exists?(detail_id)
   end
 end
+
+# SocialGraph (IDENTITY-277) tests for Account
+class AccountSocialGraphTest < ActiveSupport::TestCase
+  setup do
+    @alice = accounts(:one)
+    @bruno = accounts(:two)
+  end
+
+  test "friend_of? is only true for an accepted friendship" do
+    assert_not @alice.friend_of?(@bruno)
+
+    pending_request = Friendship.create!(requester_account: @alice, recipient_account: @bruno)
+    assert_not @alice.friend_of?(@bruno), "pending requests are not friendships"
+
+    pending_request.update!(status: "accepted", responded_at: Time.current)
+    assert @alice.friend_of?(@bruno)
+    assert @bruno.friend_of?(@alice), "friendship is mutual"
+  end
+
+  test "following? and followed_by? are directional" do
+    assert_not @alice.following?(@bruno)
+    assert_not @bruno.followed_by?(@alice)
+
+    AccountFollow.create!(follower_account: @alice, followed_account: @bruno)
+    assert @alice.following?(@bruno)
+    assert @bruno.followed_by?(@alice)
+    assert_not @bruno.following?(@alice), "following is one-way"
+  end
+
+  test "blocked_with? reports the pair as blocked in either direction" do
+    assert_not @alice.blocked_with?(@bruno)
+
+    AccountBlock.create!(blocker_account: @alice, blocked_account: @bruno)
+    assert @alice.blocked?(@bruno)
+    assert @bruno.blocked_by?(@alice)
+    assert @alice.blocked_with?(@bruno)
+    assert @bruno.blocked_with?(@alice)
+  end
+
+  test "silenced_actor? detects a silenced follower" do
+    follow = AccountFollow.create!(follower_account: @bruno, followed_account: @alice)
+    assert_not @alice.silenced_actor?(@bruno)
+
+    follow.silence!
+    assert @alice.silenced_actor?(@bruno)
+  end
+
+  test "can_follow? is false for self and blocked pairs" do
+    assert_not @alice.can_follow?(@alice)
+    assert @alice.can_follow?(@bruno)
+
+    AccountBlock.create!(blocker_account: @bruno, blocked_account: @alice)
+    assert_not @alice.can_follow?(@bruno), "cannot follow someone who blocked you"
+    assert_not @bruno.can_follow?(@alice), "cannot follow someone you blocked"
+  end
+
+  test "can_request_friendship_with? respects blocks, active rows and the decline cooldown" do
+    assert @alice.can_request_friendship_with?(@bruno)
+    assert_not @alice.can_request_friendship_with?(@alice), "no self request"
+
+    Friendship.create!(requester_account: @alice, recipient_account: @bruno, status: "declined",
+                       responded_at: 5.days.ago)
+    assert_not @alice.can_request_friendship_with?(@bruno), "cooldown running"
+
+    AccountBlock.create!(blocker_account: @alice, blocked_account: @bruno)
+    assert_not @bruno.can_request_friendship_with?(@alice), "blocked pair"
+  end
+end

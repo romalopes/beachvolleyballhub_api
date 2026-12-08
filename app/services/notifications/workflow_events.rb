@@ -366,5 +366,64 @@ module Notifications
     def submitter_name(request)
       request.account ? request.account.full_name : request.guest_name
     end
+
+    # ----- Social events (IDENTITY-277) ---------------------------------------
+
+    # Notify recipient of a new friend request.
+    def friendship_requested(friendship)
+      requester = friendship.requester_account
+      recipient = friendship.recipient_account
+
+      Notifications::Publisher.publish(
+        recipients: [recipient],
+        event_type: "friendship.request",
+        event_key: "friendship:#{friendship.id}:request",
+        title: "New friend request",
+        message: "#{requester.full_name} sent you a friend request.",
+        actor: requester,
+        notifiable: friendship,
+        target_path: "/friendships",
+        target_label: requester.full_name,
+        silence_actor: false  # New request should always notify
+      )
+    end
+
+    # Notify requester when their friend request is accepted.
+    def friendship_accepted(friendship)
+      requester = friendship.requester_account
+      recipient = friendship.recipient_account
+
+      Notifications::Publisher.publish(
+        recipients: [requester],
+        event_type: "friendship.accepted",
+        event_key: "friendship:#{friendship.id}:accepted",
+        title: "Friend request accepted",
+        message: "#{recipient.full_name} accepted your friend request.",
+        actor: recipient,
+        notifiable: friendship,
+        target_path: "/friendships",
+        target_label: recipient.full_name,
+        silence_actor: true  # Respect silencing for social events
+      )
+    end
+
+    # Notify followed account when someone follows them.
+    def account_followed(follow)
+      follower = follow.follower_account
+      followed = follow.followed_account
+
+      Notifications::Publisher.publish(
+        recipients: [followed],
+        event_type: "account.followed",
+        event_key: "account_follow:#{follow.id}:followed",
+        title: "New follower",
+        message: "#{follower.full_name} started following you.",
+        actor: follower,
+        notifiable: follow,
+        target_path: "/followers",
+        target_label: follower.full_name,
+        silence_actor: true  # Respect silencing for social events
+      )
+    end
   end
 end

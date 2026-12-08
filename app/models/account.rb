@@ -2,6 +2,7 @@
 # profiles. Authentication credentials and role assignments remain on User.
 class Account < ApplicationRecord
   include Sluggable
+  include SocialGraph
 
   belongs_to :user
   has_one :account_address, dependent: :destroy

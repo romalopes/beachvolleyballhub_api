@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_000005) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -25,6 +25,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_account_addresses_on_account_id", unique: true
+  end
+
+  create_table "account_blocks", force: :cascade do |t|
+    t.bigint "blocker_account_id", null: false
+    t.bigint "blocked_account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["blocked_account_id"], name: "index_account_blocks_on_blocked_account_id"
+    t.index ["blocker_account_id", "blocked_account_id"], name: "index_account_blocks_on_blocker_and_blocked", unique: true
+    t.check_constraint "blocker_account_id <> blocked_account_id", name: "account_blocks_no_self_block"
+  end
+
+  create_table "account_follows", force: :cascade do |t|
+    t.bigint "follower_account_id", null: false
+    t.bigint "followed_account_id", null: false
+    t.timestamptz "silenced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["followed_account_id"], name: "index_account_follows_on_followed_account_id"
+    t.index ["follower_account_id", "followed_account_id"], name: "index_account_follows_on_follower_and_followed", unique: true
+    t.check_constraint "follower_account_id <> followed_account_id", name: "account_follows_no_self_follow"
   end
 
   create_table "account_invitations", force: :cascade do |t|
@@ -784,6 +805,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
     t.check_constraint "ideal_num_players IS NULL OR min_players IS NULL OR max_players IS NULL OR ideal_num_players >= min_players AND ideal_num_players <= max_players", name: "drills_ideal_players_check"
     t.check_constraint "min_players IS NULL OR max_players IS NULL OR min_players <= max_players", name: "drills_player_range_check"
     t.check_constraint "training_stage IS NULL OR (training_stage::text = ANY (ARRAY['warmup'::character varying::text, 'beginning'::character varying::text, 'middle'::character varying::text, 'end'::character varying::text]))", name: "drills_training_stage_check"
+  end
+
+  create_table "friendships", force: :cascade do |t|
+    t.bigint "requester_account_id", null: false
+    t.bigint "recipient_account_id", null: false
+    t.string "status", default: "pending", null: false
+    t.timestamptz "responded_at"
+    t.timestamptz "ended_at"
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "account_a_id", null: false
+    t.bigint "account_b_id", null: false
+    t.index ["account_a_id", "account_b_id"], name: "index_friendships_active_pair", unique: true, where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'accepted'::character varying])::text[]))"
+    t.index ["recipient_account_id", "status"], name: "index_friendships_on_recipient_account_id_and_status"
+    t.index ["requester_account_id", "status"], name: "index_friendships_on_requester_account_id_and_status"
+    t.check_constraint "account_a_id = LEAST(requester_account_id, recipient_account_id)", name: "friendships_account_a_is_least"
+    t.check_constraint "account_b_id = GREATEST(requester_account_id, recipient_account_id)", name: "friendships_account_b_is_greatest"
+    t.check_constraint "requester_account_id <> recipient_account_id", name: "friendships_no_self_friendship"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'ended'::character varying]::text[])", name: "friendships_status_check"
   end
 
   create_table "group_memberships", force: :cascade do |t|
@@ -1736,6 +1777,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   end
 
   add_foreign_key "account_addresses", "accounts"
+  add_foreign_key "account_blocks", "accounts", column: "blocked_account_id"
+  add_foreign_key "account_blocks", "accounts", column: "blocker_account_id"
+  add_foreign_key "account_follows", "accounts", column: "followed_account_id"
+  add_foreign_key "account_follows", "accounts", column: "follower_account_id"
   add_foreign_key "account_invitations", "users", column: "invited_by_id"
   add_foreign_key "account_invitations", "users", column: "used_by_id"
   add_foreign_key "account_locations", "accounts"
@@ -1818,6 +1863,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000001) do
   add_foreign_key "drill_skills", "skills"
   add_foreign_key "drills", "users", column: "approved_by_id"
   add_foreign_key "drills", "users", column: "created_by_id"
+  add_foreign_key "friendships", "accounts", column: "recipient_account_id"
+  add_foreign_key "friendships", "accounts", column: "requester_account_id"
   add_foreign_key "group_memberships", "accounts"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "groups", "locations", column: "default_location_id"

@@ -621,6 +621,34 @@ Rails.application.routes.draw do
           resources :videos, only: %i[index create update destroy], controller: :profile_videos
         end
       end
+  # Friendships (IDENTITY-277)
+  resources :friendships, only: %i[create index destroy] do
+    member do
+      post :accept
+      post :decline
+      post :cancel
+    end
+  end
+  get "friendship_requests/received", to: "friendship_requests#received"
+  get "friendship_requests/sent", to: "friendship_requests#sent"
+
+  # Account follows (IDENTITY-277)
+  resources :account_follows, path: "account/follows", only: %i[create destroy] do
+    collection do
+      get :followers
+      get :following
+    end
+    member do
+      post :silence
+      post :unsilence
+    end
+  end
+
+  # Account blocks (IDENTITY-277)
+  resources :account_blocks, path: "account/blocks", only: %i[create index destroy]
+
+  # Viewer relationship state (IDENTITY-277)
+  get "accounts/:account_id/relationship", to: "relationships#show"
 end
 end
 
