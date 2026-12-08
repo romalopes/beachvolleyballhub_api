@@ -1,16 +1,25 @@
 # Owner-only public profile management.
 class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
+  skip_before_action :ensure_public_profiles_enabled!
   before_action :require_authentication
+  before_action :authorize_profile_management!, only: %i[update avatar destroy_avatar cover_image destroy_cover_image]
 
   # GET /api/v1/me/public_profile
   def show
-    render json: { profile: @profile.as_public_json(viewer: Current.user) }
+    render json: {
+      profile: @profile.as_public_json(viewer: Current.user),
+      tabs: @profile.tab_metadata(viewer: Current.user),
+      viewer: { is_owner: true, can_edit: true }
+    }
   end
 
   # PATCH /api/v1/me/public_profile
   def update
     if @profile.update(profile_params)
-      render json: { profile: @profile.as_public_json(viewer: Current.user) }
+      render json: {
+        profile: @profile.as_public_json(viewer: Current.user),
+        tabs: @profile.tab_metadata(viewer: Current.user)
+      }
     else
       render json: { errors: @profile.errors.full_messages }, status: :unprocessable_entity
     end
@@ -18,17 +27,21 @@ class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
 
   # GET /api/v1/me/public_profile/preview
   def preview
-    render json: { profile: @profile.as_public_json(viewer: nil) }
+    render json: {
+      profile: @profile.as_public_json(viewer: nil),
+      tabs: @profile.tab_metadata(viewer: nil),
+      preview: true
+    }
   end
 
   # POST avatar
   def avatar
-    return render json: { errors: ["No avatar file provided"] }, status: :unprocessable_entity unless params[:avatar]
-    @profile.avatar.attach(params[:avatar])
-    if @profile.avatar.attached?
-      render json: { avatar_url: rails_blob_url(@profile.avatar) }
+    return render json: { errors: [ "No avatar file provided" ] }, status: :unprocessable_entity unless params[:avatar]
+    @profile.avatar = params[:avatar]
+    if @profile.save
+      render json: { profile: @profile.as_public_json(viewer: Current.user) }
     else
-      render json: { errors: ["Failed to upload avatar"] }, status: :unprocessable_entity
+      render json: { errors: @profile.errors.full_messages }, status: :unprocessable_entity
     end
   end
 
@@ -40,12 +53,12 @@ class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
 
   # POST cover_image
   def cover_image
-    return render json: { errors: ["No cover image file provided"] }, status: :unprocessable_entity unless params[:cover_image]
-    @profile.cover_image.attach(params[:cover_image])
-    if @profile.cover_image.attached?
-      render json: { cover_image_url: rails_blob_url(@profile.cover_image) }
+    return render json: { errors: [ "No cover image file provided" ] }, status: :unprocessable_entity unless params[:cover_image]
+    @profile.cover_image = params[:cover_image]
+    if @profile.save
+      render json: { profile: @profile.as_public_json(viewer: Current.user) }
     else
-      render json: { errors: ["Failed to upload cover image"] }, status: :unprocessable_entity
+      render json: { errors: @profile.errors.full_messages }, status: :unprocessable_entity
     end
   end
 
@@ -64,7 +77,11 @@ class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
   end
 
   def authorize_visibility!
-    # no-op: owner always has access to their own profile
+    authorize @profile, :show?
+  end
+
+  def authorize_profile_management!
+    authorize @profile, :update?
   end
 
   def profile_params
@@ -76,8 +93,7 @@ class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
       :website, :profile_visibility, section_visibility: {}
     )
     if permitted[:section_visibility].is_a?(ActionController::Parameters)
-      permitted[:section_visibility] = permitted[:section_visibility]
-                                        .transform_values { |v| v == "public" ? "public" : "private" }
+      permitted[:section_visibility] = permitted[:section_visibility].to_unsafe_h
     end
     permitted
   end

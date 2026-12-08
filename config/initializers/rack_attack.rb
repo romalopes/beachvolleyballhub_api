@@ -14,6 +14,23 @@ Rack::Attack.throttle('user throttle', limit: 100, period: 1.minute) do |req|
   end
 end
 
+# Public profile reads are anonymous and name-derived, so they receive a
+# separate enumeration/abuse budget. Owner writes use the bearer token when
+# available and never depend on cookies for the throttle key.
+Rack::Attack.throttle('public profile reads', limit: 60, period: 1.minute) do |req|
+  req.ip if req.get? && req.path.start_with?('/api/v1/profiles/')
+end
+
+Rack::Attack.throttle('public profile owner writes', limit: 30, period: 1.minute) do |req|
+  next unless req.path.start_with?('/api/v1/me/public_profile') && !req.get?
+  req.env['HTTP_AUTHORIZATION'].presence || req.ip
+end
+
+Rack::Attack.throttle('public profile media uploads', limit: 10, period: 1.minute) do |req|
+  next unless req.post? && req.path.match?(%r{\A/api/v1/me/public_profile/(avatar|cover_image|photos)\z})
+  req.env['HTTP_AUTHORIZATION'].presence || req.ip
+end
+
 # Custom throttled responder (Rack::Attack 6.x: throttled_responder instead of throttled_response)
 Rack::Attack.throttled_responder = lambda do |env|
   match_data = env.fetch('rack.attack.match_data', {})

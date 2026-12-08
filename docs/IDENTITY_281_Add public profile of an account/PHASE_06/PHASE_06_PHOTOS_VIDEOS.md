@@ -1,75 +1,32 @@
-# Phase 6 — Photos and Videos Galleries
+# Phase 6 — Photos and videos
 
-## Goal
-Add public media galleries (photos and videos) to the public profile page with owner media management.
+## Photo model
 
-## Backend Changes
+`ProfilePhoto` is a persisted gallery row with `account_profile_id`, caption, date, visibility, position and featured state. Visibility is a constrained database column, not ActiveStorage metadata.
 
-### Models
+Migration: `20261208000001_create_profile_photos.rb`.
 
-#### AccountProfile (`app/models/account_profile.rb`)
-- Added `has_many_attached :photos` with variants (thumb 200x200, medium 600x600, large 1200x1200)
-- Added `public_photos` method filtering by metadata visibility
-- Added `public_videos` method filtering by published_and_shared status
+- JPEG/PNG/WebP only, maximum 10 MB, maximum 30 gallery photos.
+- One featured photo per account profile (partial unique index plus model guard).
+- Original image bytes use the existing ActiveStorage/R2 configuration.
+- No image variants are required, so the feature does not depend on local libvips.
 
-#### Account (`app/models/account.rb`)
-- Added `has_many :videos, through: :user` association
+## Media authorization
 
-#### User (`app/models/user.rb`)
-- Added `has_many :videos, class_name: "Video", foreign_key: :created_by_id`
+Avatar, cover and gallery images are streamed by authorized controller actions. The API returns endpoint paths, not permanent signed blob URLs. Private media returns 404 to anonymous/strangers and works for authorized owners/managers.
 
-### Controller
-The `PublicProfilesController` already has endpoints for:
-- `GET /profiles/:slug/photos` - Returns public photos
-- `GET /profiles/:slug/videos` - Returns public videos
+The React `AuthorizedImage` fetches media with the same bearer/test-access headers as other API calls and revokes object URLs on cleanup.
 
-Owner endpoints:
-- `POST/DELETE /me/public_profile/avatar` - Avatar upload/remove
-- `POST/DELETE /me/public_profile/cover_image` - Cover image upload/remove
+## Videos
 
-### ActiveStorage Configuration
-Photos use variants:
-- thumb: 200x200
-- medium: 600x600
-- large: 1200x1200
+Videos reuse `Video` and polymorphic `VideoReference`; `AccountProfile` is a reference target. Public galleries include only published/shared references. Removing a profile reference never deletes a video used elsewhere.
 
-### Visibility
-Photos are filtered by metadata `visibility` field (public/private). Videos are filtered by `published_and_shared` status.
+## Owner API
 
-## Frontend Changes
+- `GET/POST/PATCH/DELETE /api/v1/me/public_profile/photos`
+- `PATCH /api/v1/me/public_profile/photos/reorder`
+- `GET/POST/PATCH/DELETE /api/v1/me/public_profile/videos`
 
-### Components
-- `PhotoGallery.tsx` - Responsive grid with lightbox, lazy loading
-- `VideoGallery.tsx` - Reuses VideoCard/VideoPlayer components
+## Verification
 
-### Pages
-- `PublicProfile.tsx` - Renders PhotoGallery and VideoGallery components in tabs
-
-### API Client
-- `publicProfile(slug)` - Fetches profile with photos/videos
-- `myPublicProfile()` - Owner's profile with all media
-
-## API Endpoints
-
-### Public
-- `GET /profiles/:slug/photos` - Returns array of public photos with URLs
-- `GET /profiles/:slug/videos` - Returns array of public videos with embed URLs
-
-### Owner
-- `POST/DELETE /me/public_profile/avatar` - Avatar upload/remove
-- `POST/DELETE /me/public_profile/cover_image` - Cover image upload/remove
-- Future: `POST/DELETE /me/public_profile/photos` - Gallery photos management
-
-## Migration
-No new migrations needed - uses existing ActiveStorage tables.
-
-## Testing
-- Backend model tests pass
-- Frontend build successful
-- ActiveStorage integration verified
-
-## Future Enhancements
-- Owner photo/video CRUD UI in PublicProfileEditor
-- Video upload support (currently only URL-based)
-- Album/categorization support
-- Media moderation queue
+`test/controllers/api/v1/profile_media_test.rb` covers upload, content validation, public/private listing, authorized bytes, cross-account denial, and video visibility. Frontend gallery components include an accessible lightbox and existing provider-aware `VideoPlayer`.

@@ -18,6 +18,9 @@ class AppSetting < ApplicationRecord
     "logs_enabled" => true,
     "test" => false,
     "test_email" => "romalopes@yahoo.com.br",
+    # Runtime kill switch for anonymous public-profile reads. Owner management
+    # stays available so users can adjust privacy before re-enabling reads.
+    "public_profiles_enabled" => true,
     # Comma-separated Account ids that receive "new analysis request" style
     # notifications (IDENTITY-265). Empty until an admin configures the crew.
     "analysis_request_crew_account_ids" => "",
@@ -46,6 +49,10 @@ class AppSetting < ApplicationRecord
   # Log/LogObject rows entirely (file logs are unaffected).
   def self.logs_enabled?
     boolean("logs_enabled")
+  end
+
+  def self.public_profiles_enabled?
+    boolean("public_profiles_enabled")
   end
 
   # Test-mode toggle: when true, every saved audit log triggers an email

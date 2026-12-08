@@ -9,20 +9,20 @@ class AccountProfilePolicy < ApplicationPolicy
 
   # Owner may edit their own profile
   def update?
-    record.owner?(user) || admin? || curator?
+    owner? || admin? || curator?
   end
 
   # Owner may change visibility
   def change_visibility?
-    record.owner?(user) || admin? || curator?
+    update?
   end
 
   # Owner may attach/remove avatar and cover image
   def avatar?
-    owner? || admin?
+    update?
   end
   def cover_image?
-    owner? || admin?
+    update?
   end
 
   # Admin may manage any profile
@@ -32,21 +32,17 @@ class AccountProfilePolicy < ApplicationPolicy
 
   class Scope < ApplicationPolicy::Scope
     def resolve
-      return scope.none unless user
+      return scope.where(profile_visibility: "public") unless user
+      return scope.all if user.admin? || user.curator?
 
-      # Anonymous viewers see only public profiles
-      if user.nil?
-        scope.where(profile_visibility: "public")
-      else
-        # Signed-in users see their own + public + admin/curator
-        scope.where(
-          Arel.sql(
-            "#{AccountProfile.table_name}.account_id = #{user.account.id}
-               OR #{AccountProfile.table_name}.profile_visibility = 'public'
-               OR #{user.admin?} OR #{user.curator?}"
-          )
-        )
-      end
+      scope.where(profile_visibility: "public")
+           .or(scope.where(account_id: user.account&.id))
     end
+  end
+
+  private
+
+  def owner?
+    user.present? && record.owner?(user)
   end
 end

@@ -597,22 +597,35 @@ Rails.application.routes.draw do
       # AccountProfile visibility is set to public.
       get "/profiles/:slug", to: "public_profiles#show", as: :public_profile
       get "/profiles/:slug/dashboard", to: "public_profiles#dashboard"
-            get "/profiles/:slug/player", to: "public_profiles#player"
+      get "/profiles/:slug/player", to: "public_profiles#player"
       get "/profiles/:slug/coach", to: "public_profiles#coach"
       get "/profiles/:slug/photos", to: "public_profiles#photos"
       get "/profiles/:slug/videos", to: "public_profiles#videos"
       get "/profiles/:slug/about", to: "public_profiles#about"
+      get "/profiles/:slug/avatar", to: "public_profiles#avatar_image"
+      get "/profiles/:slug/cover_image", to: "public_profiles#cover_image_file"
+      get "/profiles/:slug/photos/:photo_id/image", to: "public_profiles#photo_image"
 
       # Owner endpoint - requires authentication
       namespace :me do
         resource :public_profile, controller: "public_profiles", only: %i[show update] do
           get :preview
-          post :avatar; delete :avatar
-          post :cover_image; delete :cover_image
+          post :avatar
+          delete :avatar, action: :destroy_avatar
+          post :cover_image
+          delete :cover_image, action: :destroy_cover_image
+          resources :history_entries, only: %i[index create update destroy], controller: :profile_history_entries
+          resources :photos, only: %i[index create update destroy], controller: :profile_photos do
+            collection { patch :reorder }
           end
-  end
+          resources :videos, only: %i[index create update destroy], controller: :profile_videos
+        end
+      end
 end
 end
+
+# Crawler/social-share HTML for public profiles. The SPA remains at /profiles/:slug.
+get "public_profiles/:slug", to: "public/profiles#show", as: :public_profile_page
 
 # Public weather share page (no auth, serves HTML with OG metadata)
 # This route must be accessible at the frontend domain for WhatsApp previews
