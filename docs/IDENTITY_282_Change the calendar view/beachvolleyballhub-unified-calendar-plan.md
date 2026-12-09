@@ -3,7 +3,8 @@
 **Plan date:** 8 December 2026  
 **Status:** Suggested implementation plan — inspect the current code before treating any proposal as final.  
 **Repository:** `romalopes/beachvolleyballhub_frontend` (React, TypeScript, Vite)  
-**Related API repository:** `romalopes/beachvolleyballhub_api` (Rails API)
+**Related API repository:** `romalopes/beachvolleyballhub_api` (Rails API)  
+**Phase documentation:** [`phases/README.md`](./phases/README.md) — one `.md` per phase (00–07) with a status tracker, actual repo touchpoints, tests and deviations. Phase 0 records the verification of this plan against the current code and the pre-implementation baseline.
 
 ## 1. Purpose
 
@@ -686,4 +687,48 @@ At completion, ask the agent to provide:
 - Any deviations from this plan and the reasons for them.
 - Any remaining known limitations or follow-up work.
 
+
+## 14. Verification audit baseline (9 December 2026)
+
+Phase 0 ([`phases/phase-00-audit-and-baseline.md`](./phases/phase-00-audit-and-baseline.md)) verified this plan against the current code before implementation. Summary:
+
+### 14.1 Files referenced in §3 — all confirmed present
+
+`src/pages/Home.tsx`, `src/components/home/UpcomingAgenda.tsx`, `src/components/calendar/CalendarGrid.tsx`, `CalendarEvent.tsx`, `CalendarToolbar.tsx`, `src/utils/calendar.ts`, `src/utils/tournaments.ts`, `src/pages/Tournaments.tsx`, `src/hooks/useTournaments.ts`, `src/components/TournamentFilterForm.tsx`, `src/pages/Training.tsx`, `src/components/training/TrainingCalendarGrid.tsx`, `src/components/training/TrainingFilterForm.tsx`, `src/utils/training.ts`, `src/pages/Schedule.tsx` — all exist in `beachvolleyballhub/src`.
+
+### 14.2 §3 behaviour findings — all confirmed consistent
+
+- Home requests training + tournaments together; defaults to week view; supports the personal and radius filters described.
+- `CalendarGrid` renders full event cards inside date cells (more than the compact target).
+- `UpcomingAgenda` groups tournaments by start date only and does not use the multi-day `tournamentsByDay` logic for marking every date.
+- Tournaments: calendar/list URL-backed, calendar default; tournament-only calendar; timezone-aware multi-day helpers; `useTournaments("all", rangeFilters)`.
+- Training: `view=list|calendar`; training-only calendar via `TrainingCalendarGrid`; grouped-week list mode.
+- Schedule: training-only chronological list; `My schedule only` → `mine`; no calendar grid, tournament query or shared toolbar.
+- API: tournament queries use half-open overlap `[starts_at, ends_at)` (`TournamentQuery`); training sessions use start-date-only `starts_at_from`/`starts_at_to`; tournament index paginated (`per_page` ≤ 100) with `mine` = participating.
+
+**No contradictions between this plan and the code were found.** The gaps below are the planned work itself, not plan errors.
+
+### 14.3 Gaps to implement (plan → phase mapping)
+
+| # | Gap | Phase |
+|---|-----|-------|
+| 1 | Home defaults to week view; target month default | Phase 3 |
+| 2 | `CalendarGrid` renders full event cards in cells; target compact markers | Phase 2 |
+| 3 | `UpcomingAgenda` not multi-day-aware for tournament markers | Phase 1 |
+| 4 | No shared normalised event type / adapters | Phase 1 |
+| 5 | No shared `MonthAgendaCalendar` / `CompactMonthGrid` / `EventAgendaList` / `CalendarEventRow` | Phase 2 |
+| 6 | `/tournaments` calendar does not load training sessions | Phase 4 |
+| 7 | `/training?view=calendar` does not load tournaments | Phase 5 |
+| 8 | `/schedule` lacks calendar grid, tournament query, shared toolbar | Phase 6 |
+| 9 | `src/pages/Tournaments.tsx.bak` stale backup | Phase 7 |
+
+### 14.4 Pre-implementation baseline (beachvolleyballhub, main branch)
+
+| Command | Result |
+|---------|--------|
+| `npm run test` (Vitest) | 34 failed / 1336 passed (9 failed files) — pre-existing, unrelated to calendar work (matches IDENTITY-277's recorded failures) |
+| `npm run lint` (ESLint) | 55 problems (39 errors, 16 warnings) — pre-existing |
+| `npx tsc --noEmit` | Passes clean |
+
+Phase 7 must distinguish regressions caused by this work from these pre-existing failures.
 **The most important outcome is one consistent, compact month calendar with a scrollable agenda showing both tournaments and training sessions, reused across the four routes while preserving each page's existing purpose.**
