@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1768,6 +1768,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_000005) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "image_blob_id"
+    t.boolean "volleyball_outside_comfort_range", default: false, null: false
+    t.jsonb "volleyball_comfort_range_violations", default: [], null: false
     t.index ["account_id", "created_at"], name: "index_weather_share_snapshots_on_account_id_and_created_at"
     t.index ["account_id"], name: "index_weather_share_snapshots_on_account_id"
     t.index ["expires_at"], name: "index_weather_share_snapshots_on_expires_at"

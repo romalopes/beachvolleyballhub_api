@@ -44,6 +44,7 @@
       .preview-time-value--fair::before { background: #eab308; box-shadow: 0 0 6px #eab308; }
       .preview-time-value--poor::before { background: #f97316; box-shadow: 0 0 6px #f97316; }
       .preview-time-value--unsuitable::before { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+      .preview-time-value--challenging::before { background: #eab308; box-shadow: 0 0 6px #eab308; }
       .preview-location { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; font-size: 16px; color: #475569; }
       .preview-weather-main { display: flex; gap: 20px; margin-bottom: 20px; align-items: flex-start; }
       .preview-weather-icon { width: 64px; height: 64px; flex-shrink: 0; }
@@ -67,6 +68,7 @@
       .preview-label--fair { color: #eab308; }
       .preview-label--poor { color: #f97316; }
       .preview-label--unsuitable { color: #ef4444; }
+      .preview-label--challenging { color: #eab308; }
       .preview-label::before {
         content: "";
         width: 10px;
@@ -79,12 +81,17 @@
       .preview-label--fair::before { background: #eab308; box-shadow: 0 0 8px #eab308; }
       .preview-label--poor::before { background: #f97316; box-shadow: 0 0 8px #f97316; }
       .preview-label--unsuitable::before { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+      .preview-label--challenging::before { background: #eab308; box-shadow: 0 0 8px #eab308; }
       .preview-value { font-size: 18px; color: #475569; }
       .preview-warnings { margin-bottom: 16px; }
       .preview-warnings p { font-size: 16px; color: #ef4444; font-weight: 600; margin: 0 0 8px 0; display: flex; align-items: center; gap: 6px; }
       .preview-advice { margin: 0; padding-left: 24px; list-style: none; }
       .preview-advice li { font-size: 16px; color: #475569; margin-bottom: 8px; position: relative; }
       .preview-advice li::before { content: '💡 '; }
+      .preview-comfort-range { margin-top: 12px; }
+      .preview-comfort-range-title { font-size: 12px; font-weight: 700; color: #d97706; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 6px 0; }
+      .preview-comfort-range-list { margin: 0; padding-left: 20px; font-size: 14px; color: #475569; }
+      .preview-comfort-range-list li { margin-bottom: 4px; }
       .preview-footer { margin-top: 32px; padding-top: 24px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
       .preview-footer a { color: #0066cc; text-decoration: none; font-weight: 600; }
       .preview-footer a:hover { text-decoration: underline; }
@@ -229,6 +236,19 @@
                   <li>💡 <%= advice %></li>
                 <% end %>
               </ul>
+            <% end %>
+            <% if @snapshot.volleyball_outside_comfort_range && @snapshot.volleyball_comfort_range_violations.any? %>
+              <div class="preview-comfort-range">
+                <p class="preview-comfort-range-title">Outside comfort range:</p>
+                <ul class="preview-comfort-range-list">
+                  <% @snapshot.volleyball_comfort_range_violations.each do |violation| %>
+                    <li>
+                      <%= violation["factor"].to_s.humanize %> <%= violation["value"] %><%= violation["unit"] %>
+                      exceeds <%= violation["limit_type"] %> of <%= violation["limit"] %><%= violation["unit"] %>
+                    </li>
+                  <% end %>
+                </ul>
+              </div>
             <% end %>
           </div>
           <% if @snapshot.image_url.present? %>

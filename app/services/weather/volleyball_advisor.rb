@@ -7,6 +7,19 @@ module Weather
     WEIGHTS = { wind: 0.40, temperature: 0.20, rain: 0.25, uv: 0.05, humidity: 0.10 }.freeze
     LABELS = [[85, "Excellent"], [70, "Good"], [50, "Fair"], [30, "Poor"], [0, "Unsuitable"]].freeze
 
+    # Comfort range boundaries are the "comfortable" limits from the advisor
+    # conditions. Equality with a boundary is considered inside the range.
+    COMFORT_RANGE_FACTORS = {
+      temperature: { min_key: "min_c", max_key: "max_c", unit: "\u00B0C" },
+      wind: { max_key: "comfortable_max_kph", unit: "km/h" },
+      rain: { max_key: "comfortable_max_percent", unit: "%" },
+      uv: { max_key: "comfortable_max", unit: "index" },
+      humidity: { max_key: "comfortable_max_percent", unit: "%" }
+    }.freeze
+
+    # Deterministic presentation order for comfort range violations.
+    COMFORT_RANGE_FACTOR_ORDER = %i[temperature wind rain uv humidity].freeze
+
     class << self
       def assess(current:, rain_chance_percent: nil, weights: nil, conditions: nil,
                  wind_direction_preferences: nil, beach_wind_direction_preferences: nil)
@@ -27,7 +40,62 @@ module Weather
 
     def assess
       rating = score
-      { score: rating, label: label_for(rating), advice:, warnings:, safety_override: warnings.any? }
+      original_label = label_for(rating)
+      violations = comfort_range_violations
+      outside = violations.any?
+      label = if outside && %w[Excellent Good Fair].include?(original_label)
+                "Challenging"
+              else
+                original_label
+              end
+      {
+        score: rating,
+        label: label,
+        advice:,
+        warnings:,
+        safety_override: warnings.any?,
+        outside_comfort_range: outside,
+        comfort_range_violations: violations
+      }
+    end
+
+    # Returns true when at least one measured factor falls outside its
+    # configured comfort range. Independent of the final score label.
+    def outside_comfort_range?
+      comfort_range_violations.any?
+    end
+
+    # Comfort range violations in deterministic factor order. Each violation
+    # describes the measured value, the breached boundary and how the value
+    # was resolved.
+    def comfort_range_violations
+      violations = []
+      COMFORT_RANGE_FACTORS.each do |factor, spec|
+        reading = send(:"#{factor}_reading")
+        next unless reading
+
+        value = reading.fetch(:value)
+        limits = @conditions.fetch(factor)
+
+        if spec.key?(:min_key) && value < limits.fetch(spec.fetch(:min_key))
+          violations << build_violation(factor, value, spec, limits.fetch(spec.fetch(:min_key)), "minimum", reading.fetch(:measurement))
+        elsif spec.key?(:max_key) && value > limits.fetch(spec.fetch(:max_key))
+          violations << build_violation(factor, value, spec, limits.fetch(spec.fetch(:max_key)), "maximum", reading.fetch(:measurement))
+        end
+      end
+
+      violations.sort_by { |violation| COMFORT_RANGE_FACTOR_ORDER.index(violation[:factor].to_sym) }
+    end
+
+    def build_violation(factor, value, spec, limit, limit_type, measurement)
+      {
+        factor: factor.to_s,
+        value: value,
+        unit: spec.fetch(:unit),
+        limit_type: limit_type,
+        limit: limit,
+        measurement: measurement
+      }.compact
     end
 
     def score
@@ -71,8 +139,9 @@ module Weather
     end
 
     def temperature_score
-      temperature = number(@current[:feels_like_c] || @current["feels_like_c"]) || number(@current[:temperature_c] || @current["temperature_c"])
-      return nil if temperature.nil?
+      reading = temperature_reading
+      return nil if reading.nil?
+      temperature = reading.fetch(:value)
       t = @conditions.fetch(:temperature)
       if temperature <= t.fetch("min_c") then 15
       elsif temperature < t.fetch("ideal_min_c") then 35 + ((temperature - t.fetch("min_c")) / (t.fetch("ideal_min_c") - t.fetch("min_c")) * 45).round
@@ -81,19 +150,57 @@ module Weather
       else 20 end
     end
 
+    def temperature_reading
+      value = number(@current[:feels_like_c] || @current["feels_like_c"])
+      return { value: value, measurement: "feels_like" } if value
+      value = number(@current[:temperature_c] || @current["temperature_c"])
+      return { value: value, measurement: "air_temperature" } if value
+      nil
+    end
+
     def rain_score
-      chance = @rain_chance
-      if chance.nil?
-        precipitation = number(@current[:precipitation_mm] || @current["precipitation_mm"])
-        chance = case precipitation when nil then nil when 0...0.5 then 10 when 0.5...2.5 then 40 when 2.5...7.6 then 65 else 90 end
-      end
-      return nil if chance.nil?
+      reading = rain_reading
+      return nil if reading.nil?
+      chance = reading.fetch(:value)
       t = @conditions.fetch(:rain)
       if chance <= t.fetch("preferred_max_percent") then 100
       elsif chance <= t.fetch("comfortable_max_percent") then 80
       elsif chance <= 60 then 55
       elsif chance <= t.fetch("high_percent") then 30
       else 10 end
+    end
+
+    def rain_reading
+      if @rain_chance
+        return { value: @rain_chance, measurement: "rain_chance" }
+      end
+      precipitation = number(@current[:precipitation_mm] || @current["precipitation_mm"])
+      return nil if precipitation.nil?
+      estimate = case precipitation
+                 when 0...0.5 then 10
+                 when 0.5...2.5 then 40
+                 when 2.5...7.6 then 65
+                 else 90
+                 end
+      { value: estimate, measurement: "precipitation_estimate" }
+    end
+
+    def wind_reading
+      value = number(@current[:wind_kph] || @current["wind_kph"])
+      return nil if value.nil?
+      { value: value, measurement: nil }
+    end
+
+    def uv_reading
+      value = number(@current[:uv_index] || @current["uv_index"])
+      return nil if value.nil?
+      { value: value, measurement: nil }
+    end
+
+    def humidity_reading
+      value = number(@current[:humidity_percent] || @current["humidity_percent"])
+      return nil if value.nil?
+      { value: value, measurement: nil }
     end
 
     def uv_score

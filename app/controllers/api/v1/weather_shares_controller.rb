@@ -52,7 +52,9 @@ module Api
           volleyball_label: volleyball[:label],
           volleyball_warnings: volleyball[:warnings],
           volleyball_advice: volleyball[:advice],
-          volleyball_safety_override: volleyball[:safety_override]
+          volleyball_safety_override: volleyball[:safety_override],
+          volleyball_outside_comfort_range: volleyball[:outside_comfort_range],
+          volleyball_comfort_range_violations: volleyball[:comfort_range_violations]
         )
 
         if snapshot.save
@@ -158,6 +160,7 @@ module Api
       end
 
       def personalized_assessment(forecast, rain_chance_percent: nil)
+        pref = Current.user&.account&.weather_advisor_preference
         daily_rain_chance = Array(forecast[:forecast] || forecast["forecast"]).first&.then do |day|
           day[:rain_chance_percent] || day["rain_chance_percent"]
         end
@@ -165,7 +168,9 @@ module Api
         Weather::VolleyballAdvisor.assess(
           current: forecast[:current] || forecast["current"],
           rain_chance_percent: rain_chance_percent || daily_rain_chance,
-          weights: Current.user&.account&.weather_advisor_preference&.weights
+          weights: pref&.weights,
+          conditions: pref&.effective_conditions,
+          wind_direction_preferences: pref&.effective_wind_direction_preferences
         )
       end
     end

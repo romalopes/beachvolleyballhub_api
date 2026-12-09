@@ -56,7 +56,9 @@ class WeatherShareSnapshot < ApplicationRecord
       label: volleyball_label,
       warnings: volleyball_warnings,
       advice: volleyball_advice,
-      safety_override: volleyball_safety_override
+      safety_override: volleyball_safety_override,
+      outside_comfort_range: volleyball_outside_comfort_range,
+      comfort_range_violations: volleyball_comfort_range_violations
     }
   end
 
