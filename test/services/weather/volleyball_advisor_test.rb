@@ -429,4 +429,50 @@ class Weather::VolleyballAdvisorTest < ActiveSupport::TestCase
     assert_equal 32.0, violation[:value]
     assert_equal 30.0, violation[:limit]
   end
+
+  test "unknown remains unknown even when a measured condition is outside the comfort range" do
+    result = assess(
+      { wind_kph: 50.0 },
+      weights: { wind: 0, temperature: 100, rain: 0, uv: 0, humidity: 0 }
+    )
+
+    assert_nil result[:score]
+    assert_equal "Unknown", result[:label]
+    assert result[:outside_comfort_range]
+    assert_equal %w[wind], result[:comfort_range_violations].map { |v| v[:factor] }
+  end
+
+  test "wind direction preferences do not create comfort range violations" do
+    result = assess(
+      { wind_kph: 12.0, temperature_c: 24.0, wind_direction: "NE" },
+      rain_chance_percent: 10,
+      wind_direction_preferences: { "NE" => "bad" }
+    )
+
+    assert_not result[:outside_comfort_range]
+    assert_empty result[:comfort_range_violations]
+  end
+
+  test "gustiness alone does not create a comfort range violation" do
+    result = assess(
+      { wind_kph: 12.0, wind_gust_kph: 45.0, temperature_c: 24.0 },
+      rain_chance_percent: 10
+    )
+
+    assert_not result[:outside_comfort_range]
+    assert_empty result[:comfort_range_violations]
+    assert_includes result[:warnings], "Dangerous gusts: postpone play and secure equipment."
+  end
+
+  test "a challenging result without safety warnings does not set safety_override" do
+    result = assess(
+      { wind_kph: 25.0, temperature_c: 24.0, uv_index: 4.0, humidity_percent: 55 },
+      rain_chance_percent: 10
+    )
+
+    assert_equal "Challenging", result[:label]
+    assert_empty result[:warnings]
+    assert_not result[:safety_override]
+  end
+
 end

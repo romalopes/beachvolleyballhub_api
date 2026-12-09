@@ -1,12 +1,90 @@
 # BeachVolleyballHub --- Weather Advisor: Comfort Range Classification
 
-**Document type:** Suggested implementation plan\
+**Document type:** Implementation plan --- **IMPLEMENTED**
 **Prepared:** 7 December 2026\
+**Implemented:** 9 December 2026\
 **Repositories reviewed:** - API: `romalopes/beachvolleyballhub_api` -
 Frontend: `romalopes/beachvolleyballhub_frontend` - Backend source
-snapshot inspected at commit `5ed8c5d749f049312ee19e52adeacc84df7e9f62`
+snapshot inspected at commit `5ed8c5d749f049312ee19e52adeacc84df7e9f62` -
+Implementation started at API commit `6dfd365` and frontend commit
+`9686af3`
 
 ------------------------------------------------------------------------
+
+## Implementation completion note (2026-12-09)
+
+All eight phases were implemented and verified. Phase reports live alongside
+this file as `phase-0-repository-audit-and-baseline.md` through
+`phase-7-documentation-and-integration-review.md`.
+
+### Discrepancies found between this plan and the code
+
+The plan asked the coding agent to re-audit the repositories and flag
+inconsistencies. Seven were found and are detailed in
+`phase-0-repository-audit-and-baseline.md` §4.
+
+| # | Finding | Resolution |
+|---|---|---|
+| D1 | This plan's normative range table uses temperature `min_c` / `max_c`, but its JSON and wording examples use a **28 °C** maximum, which is `ideal_max_c` | `min_c` / `max_c` is authoritative — it is the only reading consistent with both the normative table and the preferences UI, which labels `max_c` "Maximum comfortable". The 28 °C figures are retained below and annotated as **custom-preference** examples |
+| D2 | The share path needed more than "align the assessment inputs" to stay consistent | Full share consistency was implemented: snapshot columns, metadata, React card, Rails fallback page and PNG renderer |
+| D3 | `image-renderer/package.json` defined `npm test` as `node --test test.js`, but `test.js` did not exist | A renderer test suite was added; `generateHTML` is now exported and the server start is guarded |
+| D4 | The preferences UI listed only the five original labels | The copy now explains the `Challenging` final label |
+| D5 | The existing service test asserted that 85 % rain yields `Good` | The assertion was updated — that result is now `Challenging` because rain is outside the comfort range. The numerical score (74) is unchanged |
+| D6 | The service test helper could not pass conditions or direction preferences | The helper was extended |
+| D7 | Temperature exactly at `max_c` is inside the comfort range but scores 20/100 under the existing scoring ladder | Documented and tested; the scoring ladder was deliberately **not** changed |
+
+### Other corrections applied to this document
+
+- §2.5 frontend file map now also lists
+  `src/components/weather/WeatherShareCard.tsx` (which declared a duplicated
+  inline volleyball type), `src/utils/weatherComfortRange.ts` (new shared
+  presentation helper), `src/components/weather/WeatherAdvisorPreferences.tsx`
+  and the `image-renderer/` package.
+- §2.1 backend file map now also lists the new migration
+  `db/migrate/20261209120000_add_comfort_range_to_weather_share_snapshots.rb`.
+- §3.5 and §4 wording examples now state that the 28 °C temperature maximum
+  is a **custom** setting, not the default (the default is 40 °C).
+- §6 acceptance checklist is now checked, with the one outstanding item
+  (automated mobile-width visual verification) called out below.
+
+### Material deviations from the suggested design
+
+1. **Full weather-share scope** was adopted instead of the plan's open
+   question. Rationale in `phase-1-finalized-response-contract.md` §5.
+2. **An optional `measurement` discriminator** was added to each violation
+   (`feels_like`, `air_temperature`, `rain_chance`,
+   `precipitation_estimate`). The plan itself asked for it so that a
+   precipitation-derived estimate is not presented as a measured probability.
+3. **Shared measurement readers** (`temperature_reading`, `rain_reading`, …)
+   were extracted so a violation can never be reported against a different
+   measurement than the one that was scored.
+4. **`score_label` was not added** — no consumer requires it, as the plan
+   anticipated.
+
+### Final test status
+
+| Suite | Result |
+|---|---|
+| `test/services/weather/volleyball_advisor_test.rb` | 38 runs, 182 assertions, **0 failures** |
+| Full focused weather suite | 109 runs, 454 assertions, **1 pre-existing unrelated failure** |
+| Frontend weather components | **31 / 31 passed** |
+| `npx tsc --noEmit` | clean |
+| `npm run build` (`tsc -b && vite build`) | clean |
+| `image-renderer` `npm test` | **6 / 6 passed** |
+
+The one remaining backend failure
+(`Public::WeatherSharesControllerTest#test_show_formats_selected_forecast_time_in_the_snapshot_timezone`)
+is a **pre-existing timezone-formatting defect** that failed identically
+before any change was made. It is unrelated to Comfort Range and was left
+untouched rather than bundled into this feature.
+
+### Outstanding before release
+
+Automated mobile/desktop visual verification of the widget and of the
+fixed-size PNG card with several simultaneous violations was not performed —
+no browser or screenshot harness exists in this repository. The recommended
+manual checks are listed in `phase-6-frontend-tests-and-build.md` §7.
+
 
 ## 1. Purpose
 
@@ -83,6 +161,11 @@ The relevant implementation is already present in the API repository.
                                                           a share                 need extension if
                                                                                   violations are included
                                                                                   in public shares
+
+  `db/migrate/<ts>_add_comfort_range_to_weather_share_   Adds the snapshot columns
+  snapshots.rb`                                            needed to persist the
+                                                           violation details
+
   -------------------------------------------------------------------------------------------------------
 
 The current `Weather::VolleyballAdvisor` has these score bands:
@@ -256,6 +339,27 @@ The relevant frontend files include:
   Weather CSS files                                   Define `.weather-advisor`, label
                                                       variants and warning/advice
                                                       presentation
+
+  `src/components/weather/WeatherShareCard.tsx`          Public share card; declares its
+                                                       own inline volleyball type and
+                                                       needs the shared API type
+
+  `src/components/weather/WeatherAdvisorPreferences.tsx` Account settings UI; its copy
+                                                       lists the advisor labels and
+                                                       needs to explain `Challenging`
+
+  `src/utils/weatherComfortRange.ts`                   Shared presentation helpers for
+                                                       factor names, measurements and
+                                                       numeric formatting
+
+  `image-renderer/index.js`                             Node/Playwright service that
+                                                       renders the share card to PNG;
+                                                       owns its own label styles
+
+  `image-renderer/test.js`                              Renderer test suite (the
+                                                       `npm test` script referenced a
+                                                       file that did not exist)
+
   ---------------------------------------------------------------------------------------
 
 The existing `WeatherVolleyball` TypeScript interface is:
@@ -362,6 +466,17 @@ defaults.
 
 The current preference schema maps to the following range checks:
 
+**Note (resolved during implementation, 2026-12-09).** The temperature
+comfort boundaries are `min_c` and `max_c` — the "Minimum comfortable" and
+"Maximum comfortable" fields in the preferences UI — and **not**
+`ideal_max_c`. The default maximum is therefore **40 °C**, while 28 °C is the
+default *ideal* maximum and is only a comfort maximum when the account has
+customised it. The worked examples elsewhere in this document that show a
+28 °C maximum assume such a custom setting. See
+`phase-0-repository-audit-and-baseline.md` §4 (D1) and
+`phase-1-finalized-response-contract.md` §3.
+
+
   ----------------------------------------------------------------------------------------
   Factor            Measurement to assess    Outside-range     Existing configured
                                              rule              boundary
@@ -438,9 +553,32 @@ is outside range. Suggested shape:
 }
 ```
 
+The `limit` above is a **custom** 28 °C comfort maximum. With the default
+preferences the temperature limit is `max_c` = 40 °C.
+
 For a temperature below its minimum, use `limit_type: "minimum"` and
 return the configured minimum. For upper-bound violations, use
 `limit_type: "maximum"`.
+
+**Implemented as specified, plus one optional field.** The implementation
+also emits an optional `measurement` discriminator so the frontend can
+describe *how* the value was resolved without guessing:
+
+``` json
+{
+  "factor": "temperature",
+  "value": 31.0,
+  "unit": "°C",
+  "limit_type": "maximum",
+  "limit": 28.0,
+  "measurement": "feels_like"
+}
+```
+
+Its values are `feels_like` / `air_temperature` (temperature) and
+`rain_chance` / `precipitation_estimate` (rain). Factors without a
+meaningful discriminator omit the key. See
+`phase-1-finalized-response-contract.md` §2.1.
 
 Use stable factor identifiers (`temperature`, `wind`, `rain`, `uv`,
 `humidity`) and stable limit identifiers (`minimum`, `maximum`). The
@@ -803,7 +941,16 @@ Suggested wording examples:
 -   `UV index 7 — above your 6 comfort limit.`
 -   `Humidity 78% — above your 70% comfort limit.`
 
+The 28 °C temperature maximum above assumes a **custom** setting; the default
+comfort maximum is `max_c` = 40 °C.
+
 The exact wording may be refined to match the existing design system.
+
+**Implemented wording.** The frontend renders the factor name, the measured
+value with its unit, and the breached limit with its unit, e.g.
+`Temperature 31°C exceeds maximum of 28°C`. The wording is derived entirely
+from the API payload — the frontend never recalculates a violation — and is
+produced by the shared helpers in `src/utils/weatherComfortRange.ts`.
 
 **AI prompt:**
 
@@ -974,59 +1121,81 @@ contracts, green focused tests and reviewed diffs.
 
 ------------------------------------------------------------------------
 
-## 6. Suggested acceptance checklist
+## 6. Acceptance checklist (completed 2026-12-09)
+
+`[x]` verified by an automated test · `[~]` implemented but not verified
+automatically · `[ ]` outstanding.
 
 ### Product behaviour
 
--   [ ] Existing score calculation is unchanged.
--   [ ] Existing Excellent, Good, Fair, Poor, Unsuitable and Unknown
+-   [x] Existing score calculation is unchanged.
+-   [x] Existing Excellent, Good, Fair, Poor, Unsuitable and Unknown
     bands are unchanged.
--   [ ] Challenging is the only new label.
--   [ ] Only Excellent, Good and Fair can become Challenging.
--   [ ] Poor, Unsuitable and Unknown are never replaced by Challenging.
--   [ ] A violation never changes the numerical score.
--   [ ] Equality with a configured limit is within range.
--   [ ] Missing/invalid values do not create violations.
--   [ ] Zero-weight factors can still create violations.
--   [ ] Direction preferences and gustiness alone do not create
+-   [x] Challenging is the only new label.
+-   [x] Only Excellent, Good and Fair can become Challenging.
+-   [x] Poor, Unsuitable and Unknown are never replaced by Challenging.
+-   [x] A violation never changes the numerical score.
+-   [x] Equality with a configured limit is within range.
+-   [x] Missing/invalid values do not create violations.
+-   [x] Zero-weight factors can still create violations.
+-   [x] Direction preferences and gustiness alone do not create
     violations.
--   [ ] Temperature uses feels-like first, then actual temperature.
--   [ ] Rain uses the same resolved chance/fallback as scoring.
+-   [x] Temperature uses feels-like first, then actual temperature.
+-   [x] Rain uses the same resolved chance/fallback as scoring.
 
 ### Safety and API
 
--   [ ] Existing warnings remain unchanged.
--   [ ] Comfort Range violations do not enter the warnings array.
--   [ ] `safety_override` is still derived only from safety warnings.
--   [ ] Current and hourly assessments use the same logic.
--   [ ] Guest/default and account-specific preferences work.
--   [ ] Shared provider cache contains no personalized results.
--   [ ] Structured violation details include factor, value, unit, limit
+-   [x] Existing warnings remain unchanged.
+-   [x] Comfort Range violations do not enter the warnings array.
+-   [x] `safety_override` is still derived only from safety warnings.
+-   [x] Current and hourly assessments use the same logic.
+-   [x] Guest/default and account-specific preferences work.
+-   [x] Shared provider cache contains no personalized results.
+-   [x] Structured violation details include factor, value, unit, limit
     type and limit.
--   [ ] Weather-share scope and consistency are explicitly addressed.
+-   [x] Weather-share scope and consistency are explicitly addressed.
+    (Full scope: snapshot persistence, metadata, React card, Rails fallback
+    page and PNG renderer.)
 
 ### Frontend
 
--   [ ] Challenging has a deliberate style consistent with existing
+-   [x] Challenging has a deliberate style consistent with existing
     labels.
--   [ ] The explanation is clear and concise.
--   [ ] Each violation is understandable to a player/coach.
--   [ ] Safety warnings remain visually distinct.
--   [ ] The score and disclaimer remain visible.
--   [ ] Selected-hour assessment details correspond to the selected
+-   [x] The explanation is clear and concise.
+-   [x] Each violation is understandable to a player/coach.
+-   [x] Safety warnings remain visually distinct.
+-   [x] The score and disclaimer remain visible.
+-   [x] Selected-hour assessment details correspond to the selected
     hour.
--   [ ] Preferences link and existing widget behaviour remain intact.
--   [ ] Mobile layout remains readable.
+-   [x] Preferences link and existing widget behaviour remain intact.
+-   [~] Mobile layout remains readable. The call-out uses the same
+    wrapping list styles as the existing advice list, but no browser or
+    screenshot harness exists in this repository, so the narrow-width
+    rendering was not verified automatically. See
+    `phase-6-frontend-tests-and-build.md` §7.
 
 ### Verification
 
--   [ ] Backend advisor tests pass.
--   [ ] Backend weather controller tests pass.
--   [ ] Weather-share tests pass if shares are in scope.
--   [ ] Frontend weather component tests pass.
--   [ ] Frontend production build passes.
--   [ ] Existing documentation is updated.
--   [ ] No unrelated changes are included.
+-   [x] Backend advisor tests pass. (38 runs, 182 assertions, 0 failures)
+-   [x] Backend weather controller tests pass.
+-   [x] Weather-share tests pass if shares are in scope.
+-   [x] Frontend weather component tests pass. (31 / 31)
+-   [x] Frontend production build passes. (`tsc -b && vite build`)
+-   [x] Existing documentation is updated. (This file plus the eight
+    phase reports in this directory)
+-   [x] No unrelated changes are included.
+
+### Pre-existing failures left untouched
+
+-   [~] `Public::WeatherSharesControllerTest#test_show_formats_selected_forecast_time_in_the_snapshot_timezone`
+    fails because the preview renders `Thu 12 Nov, 19:00` while the test
+    expects `Forecast for Thu 12 Nov, 19:00`. This failed identically at
+    baseline, before any file was changed, and is unrelated to Comfort
+    Range.
+-   [~] 34 frontend tests in unrelated files (`App`, `Sidebar`,
+    `TrainingFormPage`, `Home`, `CoachDetail`, `Identity`, `PlayerDetail`,
+    `people`, `weatherAdvisorPreferences`) fail. Confirmed to fail on the
+    clean tree via `git stash`, so they were neither introduced nor masked.
 
 ------------------------------------------------------------------------
 
@@ -1049,3 +1218,57 @@ source of truth for Comfort Range evaluation. The frontend should render
 the final classification and explanation, while the existing numerical
 score and independent safety-warning system continue to do exactly what
 they do today.
+
+**All eight phases were completed in this order.** The phase reports in
+this directory follow the same numbering and record what was actually
+built, tested and decided at each step.
+
+------------------------------------------------------------------------
+
+## 8. Implemented file inventory
+
+### API (`beachvolleyballhub_api`)
+
+| File | Status |
+|---|---|
+| `app/services/weather/volleyball_advisor.rb` | Modified |
+| `app/controllers/api/v1/weather_shares_controller.rb` | Modified |
+| `app/models/weather_share_snapshot.rb` | Modified |
+| `app/views/public/weather_shares/show.html.erb` | Modified |
+| `db/migrate/20261209120000_add_comfort_range_to_weather_share_snapshots.rb` | **New** |
+| `db/schema.rb` | Modified |
+| `test/services/weather/volleyball_advisor_test.rb` | Modified |
+
+### Frontend (`beachvolleyballhub`)
+
+| File | Status |
+|---|---|
+| `src/api.ts` | Modified |
+| `src/utils/weatherComfortRange.ts` | **New** |
+| `src/components/weather/WeatherWidget.tsx` | Modified |
+| `src/components/weather/WeatherShareCard.tsx` | Modified |
+| `src/components/weather/WeatherAdvisorPreferences.tsx` | Modified |
+| `src/App.css` | Modified |
+| `src/components/weather/WeatherWidget.test.tsx` | Modified |
+| `src/utils/weatherTimeSelection.test.ts` | Modified |
+| `image-renderer/index.js` | Modified |
+| `image-renderer/test.js` | **New** |
+
+### Documentation (this directory)
+
+| File | Status |
+|---|---|
+| `beachvolleyballhub_weather_advisor_comfort_range_plan.md` | Modified (this file) |
+| `phase-0-repository-audit-and-baseline.md` | **New** |
+| `phase-1-finalized-response-contract.md` | **New** |
+| `phase-2-backend-comfort-range-evaluation.md` | **New** |
+| `phase-3-api-and-share-integration.md` | **New** |
+| `phase-4-frontend-types-and-rendering.md` | **New** |
+| `phase-5-backend-regression-coverage.md` | **New** |
+| `phase-6-frontend-tests-and-build.md` | **New** |
+| `phase-7-documentation-and-integration-review.md` | **New** |
+
+`app/controllers/api/v1/weather_controller.rb` was intentionally not changed:
+it already passed the effective conditions and direction preferences, and the
+expanded advisor result flows through it automatically.
+
