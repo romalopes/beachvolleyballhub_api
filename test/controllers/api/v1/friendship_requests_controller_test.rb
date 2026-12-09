@@ -26,4 +26,18 @@ class Api::V1::FriendshipRequestsControllerTest < ActionDispatch::IntegrationTes
     assert_equal 1, json_body["data"].size
     assert_equal @bruno.id, json_body["data"][0]["recipient"]["id"]
   end
+
+  test "count returns the number of pending received friend requests" do
+    Friendship.create!(requester_account: @bruno, recipient_account: @alice)
+    Friendship.create!(requester_account: accounts(:three), recipient_account: @alice)
+    get "/api/v1/friendship_requests/count", headers: @alice_headers
+    assert_response :success
+    assert_equal 2, json_body["count"]
+  end
+
+  test "count returns 0 when no pending requests" do
+    get "/api/v1/friendship_requests/count", headers: @alice_headers
+    assert_response :success
+    assert_equal 0, json_body["count"]
+  end
 end

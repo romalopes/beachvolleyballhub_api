@@ -21,6 +21,13 @@ module Api
         render json: { data: requests.map { |f| friendship_payload(f) }, meta: meta }
       end
 
+      # GET /api/v1/friendship_requests/count
+      # Returns the count of pending received friend requests for badge display
+      def count
+        count = current_account.received_friendships.pending.count
+        render json: { count: count }
+      end
+
       private
 
       def current_account

@@ -631,6 +631,7 @@ Rails.application.routes.draw do
   end
   get "friendship_requests/received", to: "friendship_requests#received"
   get "friendship_requests/sent", to: "friendship_requests#sent"
+  get "friendship_requests/count", to: "friendship_requests#count"
 
   # Account follows (IDENTITY-277)
   resources :account_follows, path: "account/follows", only: %i[create destroy] do
