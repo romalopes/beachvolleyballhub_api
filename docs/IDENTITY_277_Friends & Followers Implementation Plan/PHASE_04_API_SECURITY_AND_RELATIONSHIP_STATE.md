@@ -86,5 +86,5 @@ All list endpoints use `Pagination` concern → `{ data: [...], meta: { page, pe
 ## 5. Verification
 ```bash
 bin/rails test test/controllers/api/v1/relationships_controller_test.rb test/services/notifications/
-# All 24 tests pass
+# All 24 tests pass (plus 2 friendship_requests#count tests = 26 controller/notification tests)
 ```

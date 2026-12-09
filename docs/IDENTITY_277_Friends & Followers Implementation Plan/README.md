@@ -1,8 +1,9 @@
 # IDENTITY-277: Friends & Followers — Implementation Documentation
 
 **Repository:** beachvolleyballhub_api
+**Frontend repository:** beachvolleyballhub
 **Branch:** main (7135eca)
-**Date:** 2026-12-08
+**Date:** 2026-12-08 (API), updated 2026-12-09 (frontend)
 
 ---
 
@@ -39,10 +40,13 @@ This directory contains the phase-by-phase implementation documentation for the 
 | Models (Phase 1) | 51 | 137 |
 | Services (Phases 2-3) | 37 | 48 |
 | Notifications (Phase 3) | 9 | 21 |
-| Controllers (Phases 2-4) | 47 | 134 |
-| **Total** | **144** | **340** |
+| Controllers (Phases 2-4) | 49 | 138 |
+| **API total** | **146** | **344** |
+| **Frontend (Phase 6)** | **29** | — |
 
-All tests pass: `bin/rails test test/models/friendship_test.rb ...`
+All API tests pass: `bin/rails test test/models/friendship_test.rb ...`
+
+Frontend: `npm run build` passes; the 29 new Vitest tests pass. The full frontend suite reports **34 pre-existing failures** (in `App.test.tsx`, `Sidebar.test.tsx`, `TrainingFormPage`, `weatherAdvisorPreferences`, `Home`, `CoachDetail`, `PlayerDetail`, `Identity`, and `people`), which are unrelated to this feature and were present before this work.
 ---
 
 ## Key API Endpoints
@@ -80,6 +84,7 @@ All tests pass: `bin/rails test test/models/friendship_test.rb ...`
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/v1/accounts/:account_id/relationship` | Viewer-specific relationship state |
+| GET | `/api/v1/friendship_requests/count` | Count of pending received requests (sidebar badge) |
 
 ---
 
@@ -138,11 +143,24 @@ All tests pass: `bin/rails test test/models/friendship_test.rb ...`
 - `app/services/notifications/publisher.rb` (silence_actor:, SOCIAL_EVENT_TYPES)
 - `app/services/notifications/workflow_events.rb` (friendship_requested, friendship_accepted, account_followed)
 
-### Tests (144 new tests)
+### Tests (146 new API tests + 29 frontend tests)
 - Model: 51 tests
 - Service: 37 tests
 - Notification: 9 tests
-- Controller: 47 tests
+- Controller: 49 tests
+- Frontend (Vitest): 29 tests
+
+### Frontend files (beachvolleyballhub repo)
+- `src/components/profile/SocialActions.tsx` — friendship/follow/block controls on the public profile header, with unauthenticated sign-in CTA
+- `src/components/profile/PublicProfileHeader.tsx` — loads relationship state with a Retry button on failure
+- `src/components/social/SocialSkeleton.tsx` — loading skeleton shared by all social list pages
+- `src/components/FriendRequestBadge.tsx` — pending received-request badge in the sidebar
+- `src/pages/Friends.tsx`, `FriendRequests.tsx`, `Followers.tsx`, `Following.tsx`, `BlockedAccounts.tsx` — social management pages
+- `src/components/profile/{SocialActions.test,SocialActions.test2.test,SocialActions.test3.test}.tsx`
+- `src/components/FriendRequestBadge.test.tsx`
+- `src/api.ts` — typed social API methods and relationship-state types
+- `src/App.tsx`, `src/components/nav-config.ts`, `src/components/Sidebar.tsx` — routing and navigation integration
+- `src/App.css` — social action and skeleton styles
 
 ---
 
@@ -160,17 +178,23 @@ All tests pass: `bin/rails test test/models/friendship_test.rb ...`
 
 ---
 
-## Next Steps (Frontend - Phase 6)
+## Frontend Implementation (Phase 6 — complete)
 
-The API implementation is complete and tested. Frontend implementation (separate repo `beachvolleyballhub`) should:
+The frontend is implemented in the separate `beachvolleyballhub` repository:
 
-1. Add API methods to `src/api.ts` (`createFriendshipRequest`, `getFriendships`, `followAccount`, etc.)
-2. Extend `PublicProfileHeader.tsx` with friendship/follow controls
-3. Build social management pages: Friends, Friend Requests, Followers, Following, Blocked Accounts
-4. Add navigation entries in `nav-config.ts` + `Sidebar.tsx`/`MobileBottomNav.tsx`
-5. Implement pending request badge
-6. Add Vitest tests for new components
+1. ✅ API methods added to `src/api.ts` (`createFriendshipRequest`, `getFriendships`, `followAccount`, etc.)
+2. ✅ `PublicProfileHeader.tsx` extended with independent friendship/follow controls and a relationship-load Retry action
+3. ✅ Social management pages built: Friends, Friend Requests (received/sent), Followers, Following, Blocked Accounts — all with search and pagination
+4. ✅ Navigation entries added in `nav-config.ts` + `Sidebar.tsx`
+5. ✅ Pending request badge implemented via `GET /api/v1/friendship_requests/count`
+6. ✅ Vitest tests added for new components (29 passing)
+7. ✅ Loading skeletons and unauthenticated sign-in CTA added
+
+### Optional follow-up work (not in scope of Issue #277)
+- Friends-visible `AccountLocation` access (§12.2) — still pending owner sign-off
+- Frontend tests for the five social page components (currently covered at component level)
+- The 34 pre-existing frontend failures listed above, which are unrelated to this feature
 
 ---
 
-*Implementation completed 2026-12-08. All 144 API tests passing.*
+*API implementation completed 2026-12-08 (144 tests, plus 2 badge-count tests added 2026-12-09 = 146 total). Frontend implementation completed 2026-12-09 (29 tests, build passing).*
