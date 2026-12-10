@@ -32,8 +32,10 @@ Rack::Attack.throttle('public profile media uploads', limit: 10, period: 1.minut
 end
 
 # Custom throttled responder (Rack::Attack 6.x: throttled_responder instead of throttled_response)
-Rack::Attack.throttled_responder = lambda do |env|
-  match_data = env.fetch('rack.attack.match_data', {})
+# The lambda receives a Rack::Attack::Request object, not the raw Rack env.
+# Match data is stored in request.env['rack.attack.match_data']
+Rack::Attack.throttled_responder = lambda do |request|
+  match_data = request.env.fetch('rack.attack.match_data', {})
   now = match_data[:epoch_time] || Time.now.to_i
   retry_after = (match_data[:period] - (now % match_data[:period])).to_s
   [
