@@ -53,7 +53,7 @@ cloudflare_r2:
   service: S3
   access_key_id: <%= ENV["CLOUD_FLARE_R2_ACCESS_KEY_ID"] %>
   secret_access_key: <%= ENV["CLOUD_FLARE_R2_ACCESS_KEY"] %>
-  region: auto
+  region: <%= ENV["CLOUD_FLARE_R2_REGION"] || "us-east-1" %>
   bucket: <%= ENV["CLOUD_FLARE_R2_BUCKET"] %>
   # Custom endpoint format for Cloudflare R2. The explicit variable wins so that
   # the value in .env (which is what a human edits) is the one actually used.
