@@ -150,6 +150,7 @@ module Api
               group: {
                 id: group.id,
                 name: group.name,
+                slug: group.slug,
                 status: group.status,
                 organisation: group.organisation && {
                   id: group.organisation.id,

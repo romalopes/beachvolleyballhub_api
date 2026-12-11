@@ -12,46 +12,12 @@ tournaments_data = data['tournaments'] || []
 
 created_tournaments = []
 failed_tournaments = []
-org_names = tournaments_data.map { |t| t['organisation']['name'] }.uniq
+
+# Step 1: Ensure locations exist and are approved (needed before tournaments)
 loc_names = tournaments_data.map { |t| t['location_name'] }.uniq
-
-# Organisation cache: name => Organisation object
-organisation_cache = {}
-
-# Location cache: name => Location object
-location_cache = {}
-
-# Step 1: Ensure organisations exist
-org_names.each do |org_name|
-  # Collect all acronyms associated with this org name from tournament data
-  acronyms = tournaments_data
-    .select { |t| t['organisation']['name'] == org_name }
-    .map { |t| t['organisation']['acronym'] }
-    .compact
-    .uniq
-
-  # Use first acronym if available
-  acronym = acronyms.first
-
-  org = Organisation.find_or_create_by!(name: org_name) do |o|
-    o.acronym = acronym
-    o.organisation_type = 'state_federation'
-    o.description = "Organisation for #{org_name} beach volleyball tournaments"
-    o.status = 'active'
-    o.website = nil
-  end
-
-  # Cache by both name and acronym (if available)
-  organisation_cache[org_name] = org
-  organisation_cache[acronym] = org if acronym.present?
-end
-
-# Step 2: Ensure locations exist and are approved
 loc_names.each do |loc_name|
-  # Skip nil/blank location names
   next if loc_name.blank?
 
-  # Guess administrative area from location name
   admin_area = case loc_name
                when /ACT|Canberra/ then 'ACT'
                when /NSW|Sydney/ then 'NSW'
@@ -64,7 +30,6 @@ loc_names.each do |loc_name|
                else 'NSW'
                end
 
-  # Guess location type based on name patterns
   loc_type = case loc_name.downcase
              when /(beach|sand|shore)/i then 'beach'
              when /(venue|stadium|court)/i then 'sports_venue'
@@ -90,50 +55,47 @@ loc_names.each do |loc_name|
                  when /Hobart|Tasmania/ then 'Australia/Hobart'
                  else 'Australia/Sydney'
                  end
-    # Set latitude/longitude - both nil is valid (satisfies check constraint)
     l.latitude = nil
     l.longitude = nil
-    # Set provenance for verified status (required by validation)
     l.source = 'seed'
     l.verified_at = Time.current
   end
-  location_cache[loc_name] = loc
 end
 
-# Step 3: Create tournaments
-# Get or create a test account for created_by_account
-# The accounts table uses user_id, not email
-# test_account = Account.find_by_user_id(1) || Account.create!(name: 'Seed User')
-
+# Step 2: Create tournaments (organisations are found/created per-tournament)
 tournaments_data.each do |t|
-  org_name = t['organisation']['name']
+  org_data = t['organisation']
+  org_name = org_data['name']
+  org_acronym = org_data['acronym']
   loc_name = t['location_name']
 
-  # Skip tournaments with blank location names
-  # next if loc_name.blank?
-
-  # Try cache lookup by name first
-  org = organisation_cache[org_name]
-
-  # If not in cache, try to find existing organisation by acronym (in case JSON name is an acronym like "NBVA")
-  if org.nil?
-    existing_by_acronym = Organisation.find_by(acronym: org_name)
-    if existing_by_acronym
-      org = existing_by_acronym
-      # Add to cache for future lookups
-      organisation_cache[org_name] = org
-      organisation_cache[org.acronym] = org if org.acronym.present?
-    end
-  end
-
-  loc = location_cache[loc_name]
+  loc = Location.find_by(name: loc_name)
 
   puts "Processing tournament: #{t['name']} (Organisation: #{org_name}, Location: #{loc_name})"
-  puts "Organisation found: #{org.present? ? org.name : 'Not found'}"
   puts "Location found: #{loc.present? ? loc.name : 'Not found'}"
-  next unless org # && loc
-  # Use 'letter' as default division scheme if not specified (valid values: 'letter', 'numbered')
+  next unless loc
+
   division_scheme = t['division_scheme'] || 'letter'
+
+  # Find or create organisation by name first, then by acronym
+  org = Organisation.find_by(name: org_name)
+  if org.nil? && org_acronym.present?
+    org = Organisation.find_by(acronym: org_acronym)
+  end
+  if org.nil?
+    # Create new organisation with the acronym from JSON
+    org = Organisation.create!(
+      name: org_name,
+      acronym: org_acronym,
+      organisation_type: 'state_federation',
+      description: "Organisation for #{org_name} beach volleyball tournaments",
+      status: 'active'
+    )
+  elsif org_acronym.present? && org.acronym.blank?
+    # Update existing organisation with acronym if missing
+    org.update!(acronym: org_acronym)
+  end
+  puts "Organisation found: #{org.name} (acronym: #{org.acronym})"
 
   begin
     tournament = Tournament.create!(
@@ -152,20 +114,14 @@ tournaments_data.each do |t|
       created_by_account: Account.first
     )
     created_tournaments << t['name']
-    tournament.errors.full_messages.each do |msg|
-      puts "Warning: Tournament '#{t['name']}' created with warning: #{msg}"
-    end
   rescue => e
     failed_tournaments << { name: t['name'], error: e.message, class: e.class.name }
   end
 end
 
-# Step 4: Report
+# Step 3: Report
 puts "Created: #{created_tournaments.size}/#{tournaments_data.size}"
-# puts "Failed: #{
-#   failed_tournaments.map { |f| f[:name] }.join(', '
-# )}" unless failed_tournaments.empty?
 failed_tournaments.map { |f| puts "Failed to create tournament '#{f[:name]}': #{f[:error]} (#{f[:class]})" }
-puts "Organisations ensured: #{org_names.size}"
+puts "Organisations ensured: #{Organisation.where(name: tournaments_data.map { |t| t['organisation']['name'] }.uniq).count}"
 puts "Locations ensured and approved: #{loc_names.size}"
 puts "=== TOURNAMENT SEEDING COMPLETE ==="
