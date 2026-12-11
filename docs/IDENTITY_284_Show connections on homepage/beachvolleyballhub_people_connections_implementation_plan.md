@@ -1,5 +1,10 @@
 # BeachVolleyballHub — Homepage People & Connections
 ## Repository-audited implementation plan
+**Prepared:** 13 December 2026  This plan has been superseded by the new `beachvolleyballhub_people_connections_implementation_plan.md` at the repository root (in `beachvolleyballhub_api/docs/`), which contains the full implementation plan with code consistency analysis and all 10 phases.
+
+**Repositories:**
+- Frontend: `romalopes/beachvolleyballhub_frontend` — React, Vite, TypeScript, React Router, Vitest
+- API: `romalopes/beachvolleyballhub_api` — Rails API, Pundit, Minitest
 
 **Prepared:** 10 December 2026  
 **Repositories:**
