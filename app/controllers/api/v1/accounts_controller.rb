@@ -337,35 +337,15 @@ module Api
 
       def member_search_account_payload(account)
         profile = account.account_profile
+        viewer = Current.user&.account
         {
           id: account.id,
           slug: account.slug,
           display_name: profile&.display_name.presence || account.full_name,
-          avatar_url: profile&.avatar&.attached? ? url_for(profile.avatar.variant(:thumb)) : nil,
+          avatar_url: profile&.avatar&.attached? ? profile.profile_image_endpoint(:avatar, viewer) : nil,
           roles: account_roles(account),
           location: account_public_location(account)
         }
-      end
-
-      def account_roles(account)
-        roles = []
-        roles << "player" if account.player_profiles.active.where(merged_into_profile_id: nil).exists?
-        roles << "coach" if account.coach_profiles.active.where(merged_into_profile_id: nil).exists?
-        roles
-      end
-
-      def account_public_location(account)
-        return nil unless account.account_profile&.publicly_visible?
-        account.account_locations.publicly_visible.includes(:location).ordered.first&.then do |al|
-          next nil unless al&.location
-          {
-            id: al.location.id,
-            name: al.location.name,
-            locality: al.location.locality,
-            administrative_area: al.location.administrative_area,
-            country_code: al.location.country_code
-          }
-        end
       end
 
       def calculate_mutual_friends(viewer, target)

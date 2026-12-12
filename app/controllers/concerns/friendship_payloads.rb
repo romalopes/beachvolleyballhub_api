@@ -11,8 +11,8 @@ module FriendshipPayloads
       requested_at: friendship.created_at,
       responded_at: friendship.responded_at,
       ended_at: friendship.ended_at,
-      requester: account_summary(friendship.requester_account),
-      recipient: account_summary(friendship.recipient_account),
+      requester: account_summary(friendship.requester_account, viewer),
+      recipient: account_summary(friendship.recipient_account, viewer),
       metadata: friendship.metadata
     }
 
@@ -24,12 +24,13 @@ module FriendshipPayloads
     base
   end
 
-  def account_summary(account)
+  def account_summary(account, viewer = nil)
+    profile = account.account_profile
     {
       id: account.id,
       slug: account.slug,
-      display_name: account.account_profile&.display_name.presence || account.full_name,
-      avatar_url: account.account_profile&.avatar&.attached? ? url_for(account.account_profile.avatar.variant(:thumb)) : nil
+      display_name: profile&.display_name.presence || account.full_name,
+      avatar_url: profile&.avatar&.attached? ? profile.profile_image_endpoint(:avatar, viewer) : nil
     }
   end
 end

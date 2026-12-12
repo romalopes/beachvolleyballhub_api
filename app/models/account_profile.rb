@@ -182,6 +182,15 @@ class AccountProfile < ApplicationRecord
     references
   end
 
+  def profile_image_endpoint(kind, viewer)
+    attachment = public_send(kind)
+    return nil unless attachment.attached?
+    return nil unless publicly_visible? || manager?(viewer)
+
+    identifier = account.slug.presence || account.id
+    "/profiles/#{identifier}/#{kind}"
+  end
+
   private
 
   def history_entries(role, viewer)
@@ -222,15 +231,6 @@ class AccountProfile < ApplicationRecord
       display_name: profile.display_name,
       is_primary: profile.respond_to?(:is_primary) ? profile.is_primary : nil
     }
-  end
-
-  def profile_image_endpoint(kind, viewer)
-    attachment = public_send(kind)
-    return nil unless attachment.attached?
-    return nil unless publicly_visible? || manager?(viewer)
-
-    identifier = account.slug.presence || account.id
-    "/profiles/#{identifier}/#{kind}"
   end
 
   def section_visibility_valid_keys
