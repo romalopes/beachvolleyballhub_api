@@ -216,7 +216,15 @@ Rails.application.routes.draw do
       # A read-only account page for the profile catalogues. Editing continues
       # to use the existing singleton `/account` endpoint.
       resources :accounts, only: :show do
-        collection { get :search }
+        collection do
+          get :search
+          # Member discovery search (Phase 2) - safe public member search
+          # Get /api/v1/accounts/member_search?q=...
+          get :member_search
+          # Friends-of-friends recommendations (Phase 2)
+          # Get /api/v1/accounts/suggestions
+          get :suggestions
+        end
       end
       resources :player_claims, only: %i[index show create] do
         collection do

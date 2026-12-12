@@ -63,6 +63,139 @@ module Api
         end
       end
 
+      # GET /api/v1/accounts/member_search
+      # Public member search for people discovery.
+      # Returns eligible accounts with public profiles only.
+      def member_search
+        return render json: { data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } } unless AppSetting.public_profiles_enabled?
+
+        term = params[:q].to_s.strip
+        return render json: { data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } } if term.length < 2
+
+        # Build base scope: accounts with public profiles, excluding unclaimed/staff roster accounts
+        base_scope = Account.joins("INNER JOIN account_profiles ON account_profiles.account_id = accounts.id INNER JOIN contact_details ON contact_details.account_id = accounts.id")
+                           .where("account_profiles.profile_visibility = ?", "public")
+                           .where.not(user_id: nil) # Exclude unclaimed roster accounts
+                           .includes(:account_profile, :player_profiles, :coach_profiles)
+
+        # Apply search filter
+        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
+        search_scope = base_scope.where(
+          "accounts.slug ILIKE :q OR account_profiles.display_name ILIKE :q OR contact_details.first_name ILIKE :q OR contact_details.last_name ILIKE :q OR CONCAT_WS(' ', contact_details.first_name, contact_details.last_name) ILIKE :q",
+          q: pattern
+        )
+
+        # Apply role filter if provided
+        if params[:role].present? && %w[player coach all].include?(params[:role])
+          case params[:role]
+          when "player"
+            search_scope = search_scope.where.exists(:player_profiles)
+          when "coach"
+            search_scope = search_scope.where.exists(:coach_profiles)
+          end
+        end
+
+        # Paginate
+        total = search_scope.count
+        per_page = params[:per_page].to_i
+        per_page = 20 if per_page < 1
+        per_page = 50 if per_page > 50 # Cap at 50 for discovery
+        page = params[:page].to_i
+        page = 1 if page < 1
+        offset = (page - 1) * per_page
+
+        accounts = search_scope.order("account_profiles.display_name", "accounts.id")
+                               .limit(per_page)
+                               .offset(offset)
+
+        render json: {
+          data: accounts.map { |account| member_search_account_payload(account) },
+          meta: {
+            page: page,
+            per_page: per_page,
+            total: total,
+            total_pages: total.zero? ? 0 : (total.to_f / per_page).ceil
+          }
+        }
+      end
+
+      # GET /api/v1/accounts/suggestions
+      # Friends-of-friends recommendations for the current account.
+      def suggestions
+        return render json: { data: [], meta: { page: 1, per_page: 5, total: 0, total_pages: 0 } } unless Current.user&.account
+
+        viewer = Current.user.account
+        per_page = params[:per_page].to_i
+        per_page = 5 if per_page < 1
+        per_page = 20 if per_page > 20
+        page = params[:page].to_i
+        page = 1 if page < 1
+
+        # Get friends-of-friends using the SocialGraph concern
+        friend_ids = (viewer.sent_friendships.accepted | viewer.received_friendships.accepted). pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [viewer.id]
+        
+        # Exclude: current friends, pending requests (either direction), blocked accounts, declined with cooldown, self
+        excluded_ids = friend_ids + [viewer.id]
+        
+        # Add pending sent requests
+        excluded_ids += viewer.sent_friendships.pending.pluck(:recipient_account_id)
+        # Add pending received requests
+        excluded_ids += viewer.received_friendships.pending.pluck(:requester_account_id)
+        # Add blocked in either direction
+        excluded_ids += viewer.blocks_sent.pluck(:blocked_account_id)
+        excluded_ids += viewer.blocks_received.pluck(:blocker_account_id)
+        # Add decline cooldown accounts
+        excluded_ids += Friendship.where(requester_account_id: viewer.id, status: "declined")
+                                  .where("responded_at > ?", Friendship::DECLINE_COOLDOWN.ago)
+                                  .pluck(:recipient_account_id)
+
+        excluded_ids = excluded_ids.compact.uniq
+
+        # Find friends of friends
+        fof_scope = Account.joins(:friendships)
+                          .where(friendships: { requester_account_id: friend_ids })
+                          .or(Account.joins(:friendships).where(friendships: { recipient_account_id: friend_ids }))
+                          .where(friendships: { status: "accepted" })
+                          .where.not(id: excluded_ids)
+                          .where(account_profile: { profile_visibility: "public" })
+                          .where.not(user_id: nil)
+                          .includes(:account_profile, :player_profiles, :coach_profiles)
+                          .distinct
+
+        # Apply role filter if provided
+        if params[:role].present? && %w[player coach all].include?(params[:role])
+          case params[:role]
+          when "player"
+            fof_scope = fof_scope.where.exists(:player_profiles)
+          when "coach"
+            fof_scope = fof_scope.where.exists(:coach_profiles)
+          end
+        end
+
+        # Calculate mutual friends count for each candidate
+        total = fof_scope.count
+        accounts = fof_scope.limit(per_page).offset((page - 1) * per_page)
+
+        # Build response with mutual friends count
+        data = accounts.map do |account|
+          mutual_count = calculate_mutual_friends(viewer, account)
+          payload = member_search_account_payload(account)
+          payload[:mutual_friends_count] = mutual_count
+          payload[:relationship_state] = viewer_relationship_state(viewer, account)
+          payload
+        end
+
+        render json: {
+          data: data,
+          meta: {
+            page: page,
+            per_page: per_page,
+            total: total,
+            total_pages: total.zero? ? 0 : (total.to_f / per_page).ceil
+          }
+        }
+      end
+
       private
 
       def current_account
@@ -200,6 +333,63 @@ module Api
             }
           }
         end
+      end
+
+      def member_search_account_payload(account)
+        profile = account.account_profile
+        {
+          id: account.id,
+          slug: account.slug,
+          display_name: profile&.display_name.presence || account.full_name,
+          avatar_url: profile&.avatar&.attached? ? url_for(profile.avatar.variant(:thumb)) : nil,
+          roles: account_roles(account),
+          location: account_public_location(account)
+        }
+      end
+
+      def account_roles(account)
+        roles = []
+        roles << "player" if account.player_profiles.active.where(merged_into_profile_id: nil).exists?
+        roles << "coach" if account.coach_profiles.active.where(merged_into_profile_id: nil).exists?
+        roles
+      end
+
+      def account_public_location(account)
+        return nil unless account.account_profile&.publicly_visible?
+        account.account_locations.publicly_visible.includes(:location).ordered.first&.then do |al|
+          next nil unless al&.location
+          {
+            id: al.location.id,
+            name: al.location.name,
+            locality: al.location.locality,
+            administrative_area: al.location.administrative_area,
+            country_code: al.location.country_code
+          }
+        end
+      end
+
+      def calculate_mutual_friends(viewer, target)
+        # Count distinct mutual friends (accepted friendships)
+        viewer_friend_ids = viewer.friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [viewer.id]
+        target_friend_ids = target.friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [target.id]
+        (viewer_friend_ids & target_friend_ids).count
+      end
+
+      def viewer_relationship_state(viewer, target)
+        friendship = Friendship.active_between(viewer, target).first
+        {
+          is_friend: viewer.friend_of?(target),
+          friendship_status: friendship&.status,
+          pending_friendship: friendship&.pending? ? {
+            id: friendship.id,
+            direction: (friendship.requester_account_id == viewer.id ? "sent" : "received")
+          } : nil,
+          is_following: viewer.following?(target),
+          is_followed_by: viewer.followed_by?(target),
+          is_blocked: viewer.blocked?(target),
+          has_blocked_viewer: viewer.blocked_by?(target),
+          can_send_friend_request: viewer.can_request_friendship_with?(target)
+        }
       end
 
       def account_params
