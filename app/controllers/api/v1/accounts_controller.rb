@@ -89,9 +89,9 @@ module Api
         if params[:role].present? && %w[player coach all].include?(params[:role])
           case params[:role]
           when "player"
-            search_scope = search_scope.where.exists(:player_profiles)
+            search_scope = search_scope.where(id: PlayerProfile.active.select(:account_id))
           when "coach"
-            search_scope = search_scope.where.exists(:coach_profiles)
+            search_scope = search_scope.where(id: CoachProfile.active.select(:account_id))
           end
         end
 
@@ -122,7 +122,7 @@ module Api
       # GET /api/v1/accounts/suggestions
       # Friends-of-friends recommendations for the current account.
       def suggestions
-        return render json: { data: [], meta: { page: 1, per_page: 5, total: 0, total_pages: 0 } } unless Current.user&.account
+        return render json: { data: [], meta: { page: 1, per_page: 5, total: 0, total_pages: 0 } }
 
         viewer = Current.user.account
         per_page = params[:per_page].to_i
@@ -166,9 +166,9 @@ module Api
         if params[:role].present? && %w[player coach all].include?(params[:role])
           case params[:role]
           when "player"
-            fof_scope = fof_scope.where.exists(:player_profiles)
+            fof_scope = fof_scope.where(id: PlayerProfile.active.select(:account_id))
           when "coach"
-            fof_scope = fof_scope.where.exists(:coach_profiles)
+            fof_scope = fof_scope.where(id: CoachProfile.active.select(:account_id))
           end
         end
 
@@ -370,8 +370,8 @@ module Api
 
       def calculate_mutual_friends(viewer, target)
         # Count distinct mutual friends (accepted friendships)
-        viewer_friend_ids = viewer.friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [viewer.id]
-        target_friend_ids = target.friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [target.id]
+        viewer_friend_ids = viewer.sent_friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [viewer.id]
+        target_friend_ids = target.sent_friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [target.id]
         (viewer_friend_ids & target_friend_ids).count
       end
 
