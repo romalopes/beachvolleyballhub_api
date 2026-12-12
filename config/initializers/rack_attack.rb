@@ -1,12 +1,16 @@
 # Rack::Attack - Rate limiting configuration (Rack::Attack 6.x API)
+#
+# Limits raised (see FIXES_APPLIED.md / PHASE summaries) to reduce false
+# positives on normal user activity while still protecting against abuse.
+# localhost is safelisted so development is never rate-limited.
 
 # Throttle by IP address (new 6.x API: options hash as 2nd arg)
-Rack::Attack.throttle('ip throttle', limit: 100, period: 1.minute) do |req|
+Rack::Attack.throttle('ip throttle', limit: 300, period: 1.minute) do |req|
   req.ip
 end
 
 # Throttle by authenticated user (if available)
-Rack::Attack.throttle('user throttle', limit: 100, period: 1.minute) do |req|
+Rack::Attack.throttle('user throttle', limit: 300, period: 1.minute) do |req|
   if req.env['warden'] && req.env['warden'].user
     req.env['warden'].user.id
   else
@@ -17,16 +21,16 @@ end
 # Public profile reads are anonymous and name-derived, so they receive a
 # separate enumeration/abuse budget. Owner writes use the bearer token when
 # available and never depend on cookies for the throttle key.
-Rack::Attack.throttle('public profile reads', limit: 60, period: 1.minute) do |req|
+Rack::Attack.throttle('public profile reads', limit: 120, period: 1.minute) do |req|
   req.ip if req.get? && req.path.start_with?('/api/v1/profiles/')
 end
 
-Rack::Attack.throttle('public profile owner writes', limit: 30, period: 1.minute) do |req|
+Rack::Attack.throttle('public profile owner writes', limit: 60, period: 1.minute) do |req|
   next unless req.path.start_with?('/api/v1/me/public_profile') && !req.get?
   req.env['HTTP_AUTHORIZATION'].presence || req.ip
 end
 
-Rack::Attack.throttle('public profile media uploads', limit: 10, period: 1.minute) do |req|
+Rack::Attack.throttle('public profile media uploads', limit: 20, period: 1.minute) do |req|
   next unless req.post? && req.path.match?(%r{\A/api/v1/me/public_profile/(avatar|cover_image|photos)\z})
   req.env['HTTP_AUTHORIZATION'].presence || req.ip
 end
@@ -64,6 +68,11 @@ Rack::Attack.safelist('stripe webhook') do |req|
   req.path == '/api/v1/webhooks/stripe'
 end
 
+# Safelist localhost so development is never rate-limited.
+Rack::Attack.safelist('localhost') do |req|
+  req.ip == '127.0.0.1' || req.ip == '::1' || req.ip == 'localhost'
+end
+
 # Billing session creation is expensive (Stripe API call) and user-initiated, so
 # it gets a tighter limit than the general request throttle. Checkout, Portal and
 # plan changes are the endpoints a script could hammer to create sessions.
@@ -73,7 +82,7 @@ BILLING_THROTTLED_PATHS = %w[
   /api/v1/billing/change_subscription
 ].freeze
 
-Rack::Attack.throttle('billing session creation', limit: 10, period: 1.minute) do |req|
+Rack::Attack.throttle('billing session creation', limit: 30, period: 1.minute) do |req|
   next unless req.post? && BILLING_THROTTLED_PATHS.include?(req.path)
 
   req.env['HTTP_AUTHORIZATION'].presence || req.ip
@@ -90,8 +99,8 @@ end
 # config/environments/production.rb.
 CONTACT_FORM_PATH = '/api/v1/contact_messages'
 
-CONTACT_BURST_LIMIT = Integer(ENV.fetch('CONTACT_RATE_LIMIT_PER_10_MINUTES', '5'))
-CONTACT_DAILY_LIMIT = Integer(ENV.fetch('CONTACT_RATE_LIMIT_PER_DAY', '20'))
+CONTACT_BURST_LIMIT = Integer(ENV.fetch('CONTACT_RATE_LIMIT_PER_10_MINUTES', '15'))
+CONTACT_DAILY_LIMIT = Integer(ENV.fetch('CONTACT_RATE_LIMIT_PER_DAY', '50'))
 
 Rack::Attack.throttle('contact form per 10 minutes', limit: CONTACT_BURST_LIMIT, period: 10.minutes) do |req|
   next unless req.post? && req.path == CONTACT_FORM_PATH
@@ -113,7 +122,7 @@ end
 # real conversation and cheap to enforce.
 GUEST_ANALYSIS_MESSAGE_PATH = %r{\A/api/v1/analysis_requests/guest_access/[^/]+/messages\z}
 
-Rack::Attack.throttle('guest analysis message', limit: 10, period: 1.hour) do |req|
+Rack::Attack.throttle('guest analysis message', limit: 30, period: 1.hour) do |req|
   next unless req.post? && req.path.match?(GUEST_ANALYSIS_MESSAGE_PATH)
 
   req.ip

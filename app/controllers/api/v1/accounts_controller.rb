@@ -348,6 +348,38 @@ module Api
         }
       end
 
+      def account_roles(account)
+        roles = []
+        roles << "player" if account.player_profiles.active.exists?
+        roles << "coach" if account.coach_profiles.active.exists?
+        roles << "admin" if account.admin?
+        roles << "curator" if account.curator?
+        roles
+      end
+
+      def account_public_location(account)
+        return nil unless account
+
+        account_location = account.account_locations.publicly_visible.includes(:location).ordered.first
+        return nil unless account_location
+
+        location = account_location.location
+        {
+          id: account_location.id,
+          role: account_location.role,
+          visibility: "public",
+          location: {
+            id: location.id,
+            name: location.name,
+            slug: location.slug,
+            location_type: location.location_type,
+            locality: location.locality,
+            administrative_area: location.administrative_area,
+            country_code: location.country_code
+          }
+        }
+      end
+
       def calculate_mutual_friends(viewer, target)
         # Count distinct mutual friends (accepted friendships)
         viewer_friend_ids = viewer.sent_friendships.accepted.pluck(:requester_account_id, :recipient_account_id).flatten.uniq - [viewer.id]
