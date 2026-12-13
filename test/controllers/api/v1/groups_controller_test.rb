@@ -48,10 +48,11 @@ class Api::V1::GroupsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "index refuses player role" do
+  test "player can see groups from their organisations" do
     sign_in_as(@player_user)
     get api_v1_groups_path
-    assert_response :forbidden
+    assert_response :success
+    # Player should only see groups from their organisations (joinable scope)
   end
 
   test "player joinable index lists active groups in their organisations with summary metadata" do

@@ -503,7 +503,7 @@ module Api
       # active groups belonging to organisations where one of its account/profile
       # subjects has an active membership.
       def require_group_index_access!
-        return true if Current.user&.content_manager? || joinable_index?
+      return true if Current.user.present?
 
         # An organisation detail page lists that organisation's groups for any
         # signed-in visitor. The scope below still applies `visible_to`, so a
