@@ -615,6 +615,47 @@ class Api::V1::GroupsControllerTest < ActionDispatch::IntegrationTest
 
   # --- Member Management ---
 
+  test "a group owner who is not an organisation officer can search member candidates" do
+    group = groups(:sydney_club_squad)
+    # users(:six) owns this group (and Sydney Club in the fixtures); make the
+    # point of the test explicit by using a fresh group whose owner is a plain
+    # account with no organisation officer seat.
+    owner_account = accounts(:three)
+    group.group_memberships.where(role: "owner").update_all(role: "member")
+    group.group_memberships.create!(
+      account: owner_account, memberable: owner_account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+    candidate_account = accounts(:one)
+    candidate_account.contact_detail.update!(first_name: "Candidate", last_name: "Person")
+
+    sign_in_as(users(:three))
+    get "/api/v1/groups/#{group.id}/member_candidates", params: { q: "Candidate" }
+
+    assert_response :success
+    assert json["data"].any? { |row| row["account_id"] == candidate_account.id }
+  end
+
+  test "a non-manager cannot search group member candidates" do
+    group = groups(:sydney_club_squad)
+    sign_in_as(users(:five))
+
+    get "/api/v1/groups/#{group.id}/member_candidates", params: { q: "Candidate" }
+
+    assert_response :forbidden
+  end
+
+  test "group member candidates are empty for a group with no organisation" do
+    group = groups(:u19_squad)
+    assert_nil group.organisation_id
+    sign_in_as(@owner)
+
+    get "/api/v1/groups/#{group.id}/member_candidates", params: { q: "Candidate" }
+
+    assert_response :success
+    assert_empty json["data"]
+  end
+
   test "add_members adds accounts to the group without duplicates" do
     sign_in_as(@owner)
 
@@ -664,6 +705,49 @@ class Api::V1::GroupsControllerTest < ActionDispatch::IntegrationTest
 
     delete "#{api_v1_groups_path}/#{@u19.id}/members/#{@john_account.id}"
     assert_response :not_found
+  end
+
+  test "a group owner who is not an organisation officer can change a member role and remove them" do
+    group = groups(:sydney_club_squad)
+    owner_account = accounts(:three)
+    group.group_memberships.where(role: "owner").update_all(role: "member")
+    group.group_memberships.create!(
+      account: owner_account, memberable: owner_account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+    target = group.group_memberships.create!(
+      account: accounts(:one), memberable: accounts(:one),
+      role: "member", status: "active", joined_at: Time.current
+    )
+
+    sign_in_as(users(:three))
+    patch_json "#{api_v1_groups_path}/#{group.id}/memberships/#{target.id}", { role: "coach" }
+
+    assert_response :success
+    assert_equal "coach", target.reload.role
+
+    delete "#{api_v1_groups_path}/#{group.id}/memberships/#{target.id}"
+
+    assert_response :success
+    assert_predicate target.reload, :ended?
+  end
+
+  test "a non-owner cannot change a group member role or remove them" do
+    group = groups(:sydney_club_squad)
+    target = group.group_memberships.find_by(account: accounts(:one)) ||
+             group.group_memberships.create!(
+               account: accounts(:one), memberable: accounts(:one),
+               role: "member", status: "active", joined_at: Time.current
+             )
+
+    sign_in_as(users(:five))
+    patch_json "#{api_v1_groups_path}/#{group.id}/memberships/#{target.id}", { role: "coach" }
+
+    assert_response :forbidden
+
+    delete "#{api_v1_groups_path}/#{group.id}/memberships/#{target.id}"
+
+    assert_response :forbidden
   end
 
   # --- self-service join ------------------------------------------------------

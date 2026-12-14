@@ -403,6 +403,7 @@ Rails.application.routes.draw do
           # Self-service leave: counterpart to `join`, with no owner authority
           # required. This must precede the membership-id route below.
           delete "memberships/leave", action: :leave, as: :leave_membership
+          get "member_candidates", action: :member_candidates
           # Literal profile routes must precede the generic membership-id route.
           post "memberships/profile", action: :add_created_profile_membership
           delete "memberships/profile", action: :remove_created_profile_membership

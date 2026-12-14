@@ -18,18 +18,18 @@ module Api
       include Pagination
 
       before_action :require_authentication
-      before_action :require_training_manager!, except: %i[index create show update destroy join leave add_members remove_member add_created_profile_membership remove_created_profile_membership]
+      before_action :require_training_manager!, except: %i[index create show update destroy join leave member_candidates add_members remove_member update_member end_member add_created_profile_membership remove_created_profile_membership]
       before_action :require_group_index_access!, only: :index
       before_action :require_group_creator!, only: :create
       # add_members/remove_member are not training-manager or content-creator gated:
       # roster writes stay protected by check_visibility!, shares_organisation?, and
       # the (broadened) authorize_owner! gate below.
-      before_action :set_group, only: %i[show update destroy add_members remove_member
+      before_action :set_group, only: %i[show update destroy member_candidates add_members remove_member
                                           join leave approve_member reject_member update_member end_member
                                           add_created_profile_membership remove_created_profile_membership]
       before_action :require_group_reader!, only: :show
-      before_action :check_visibility!, only: %i[show update destroy add_members remove_member join leave add_created_profile_membership remove_created_profile_membership]
-      before_action :authorize_owner!, only: %i[add_members remove_member update_member end_member]
+      before_action :check_visibility!, only: %i[show update destroy member_candidates add_members remove_member join leave add_created_profile_membership remove_created_profile_membership]
+      before_action :authorize_owner!, only: %i[member_candidates add_members remove_member update_member end_member]
 
       before_action :authorize_management!, only: %i[update destroy]
 
@@ -158,6 +158,18 @@ module Api
 
         @group.destroy!
         render json: { message: "Group deleted successfully", id: @group.id }
+      end
+
+      def member_candidates
+        term = params[:q].to_s.strip
+        return render json: { data: [] } if term.length < 2 || @group.organisation_id.blank?
+
+        candidates = account_member_candidates(term) + profile_member_candidates(PlayerProfile, term) + profile_member_candidates(CoachProfile, term)
+        candidates = candidates.uniq { |candidate| [ candidate[:memberable_type], candidate[:memberable_id] ] }
+                               .sort_by { |candidate| [ candidate[:display_name].to_s.downcase, candidate[:memberable_type], candidate[:memberable_id] ] }
+                               .first(25)
+
+        render json: { data: candidates }
       end
 
       # Add one or more members to the group's roster. Members may be Accounts
@@ -424,7 +436,9 @@ module Api
       end
 
       # PATCH /groups/:group_id/memberships/:membership_id
-      # Update a member's role (owner, coach, member)
+      # Update a member's role (owner, coach, member). This is a roster-management
+      # action, so it uses the same group-owner gate as add/remove rather than
+      # the generic training-manager gate.
       def update_member
         membership = find_membership
         return if performed?
@@ -595,6 +609,40 @@ module Api
         return if @group&.organisation && OrganisationAccess.can_manage_members?(@group.organisation, Current.user)
 
         render json: { error: "Forbidden" }, status: :forbidden
+      end
+
+      def account_member_candidates(term)
+        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
+        Account.joins(:contact_detail)
+               .where("contact_details.first_name ILIKE :q OR contact_details.last_name ILIKE :q OR CONCAT_WS(' ', contact_details.first_name, contact_details.last_name) ILIKE :q", q: pattern)
+               .order("contact_details.last_name", "contact_details.first_name", :id)
+               .limit(25)
+               .map { |account| member_candidate_payload(account, "Account") }
+      end
+
+      def profile_member_candidates(klass, term)
+        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(term)}%"
+        klass.visible_to(Current.user)
+             .active
+             .where(account_id: nil)
+             .where("display_name ILIKE ?", pattern)
+             .order(Arel.sql("LOWER(display_name)"), :id)
+             .limit(25)
+             .map { |profile| member_candidate_payload(profile, klass.name) }
+      end
+
+      def member_candidate_payload(member, type)
+        {
+          id: "#{type}:#{member.id}",
+          memberable_type: type,
+          memberable_id: member.id,
+          account_id: member.is_a?(Account) ? member.id : nil,
+          player_profile_id: member.is_a?(PlayerProfile) ? member.id : nil,
+          coach_profile_id: member.is_a?(CoachProfile) ? member.id : nil,
+          display_name: member.full_name,
+          member_type_label: type.underscore.humanize,
+          account_status: member.respond_to?(:account_status) ? member.account_status : (member.claimed? ? "connected" : "unclaimed")
+        }
       end
 
       def group_params
