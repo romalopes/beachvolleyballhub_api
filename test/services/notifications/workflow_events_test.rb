@@ -116,6 +116,22 @@ class Notifications::WorkflowEventsTest < ActiveSupport::TestCase
     assert_equal "/groups/#{group.id}", notification.target_path
   end
 
+  test "a pending group request notifies the group owner and organisation officers" do
+    group = groups(:sydney_club_squad)
+    membership = group.group_memberships.create!(
+      account: accounts(:three), memberable: accounts(:three), role: "member", status: "pending"
+    )
+
+    assert_difference("Notification.where(event_type: 'membership.requested').count", 1) do
+      Notifications::WorkflowEvents.membership_requested(group, membership, actor: accounts(:three))
+    end
+
+    recipient_ids = Notification.where(event_type: "membership.requested").pluck(:account_id)
+    # Sydney Club's owner and this group's owner are the same account in the
+    # fixtures, so deduplication correctly produces one notification.
+    assert_equal [accounts(:two).id], recipient_ids
+  end
+
   # --- analysis requests (IDENTITY-265) ---------------------------------------
 
   test "a submission notifies the configured crew accounts" do

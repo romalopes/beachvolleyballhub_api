@@ -734,13 +734,30 @@ class Api::V1::GroupsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a group owner cannot leave without transferring ownership" do
+    @u19.group_memberships.where.not(account: @owner.account).destroy_all
     sign_in_as(@owner)
 
     delete "#{api_v1_groups_path}/#{@u19.id}/memberships/leave"
 
     assert_response :unprocessable_entity
-    assert_match(/owner/, json["errors"].first)
+    assert_match(/only member/, json["errors"].first)
     assert_equal "active", @u19.group_memberships.owners.first!.reload.status
+  end
+
+  test "a group owner with other members can leave and transfers ownership to the earliest remaining member" do
+    successor = @u19.group_memberships.create!(
+      account: @other_coach.account, role: "member", status: "active",
+      joined_at: 1.week.ago
+    )
+    sign_in_as(@owner)
+
+    delete "#{api_v1_groups_path}/#{@u19.id}/memberships/leave"
+
+    assert_response :success
+    assert_equal successor.id, json["new_owner_membership_id"]
+    assert_equal "owner", successor.reload.role
+    assert_equal "ended", @u19.group_memberships.find_by(account: @owner.account).status
+    assert_equal @u19.group_memberships.active.count, @u19.reload.player_count
   end
 
   test "a non-member cannot leave a group" do
@@ -812,6 +829,68 @@ class Api::V1::GroupsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "active", membership.reload.status
+  end
+
+  test "an organisation owner may approve a pending request for its group" do
+    group = groups(:sydney_club_squad)
+    group.update!(requires_approval: true)
+    # users(:five) is backed by accounts(:one), the active Sydney Club member.
+    requester = users(:five)
+    requester_account = accounts(:one)
+    group.group_memberships.where(account: requester_account).destroy_all
+
+    sign_in_as(requester)
+    post "#{api_v1_groups_path}/#{group.id}/join"
+    assert_response :created
+    membership = group.group_memberships.find_by(account: requester_account)
+    assert_equal "pending", membership.status
+
+    sign_out
+    sign_in_as(users(:six)) # accounts(:two) owns Sydney Club and this group
+    post "#{api_v1_groups_path}/#{group.id}/memberships/#{membership.id}/approve"
+
+    assert_response :success
+    assert_equal "active", membership.reload.status
+  end
+
+  test "an organisation administrator may reject a pending request for its group" do
+    group = groups(:sydney_club_squad)
+    group.update!(requires_approval: true)
+    organisation = organisations(:sydney_club)
+    administrator_account = accounts(:three)
+    OrganisationMembership.create!(
+      organisation: organisation, account: administrator_account,
+      memberable: administrator_account, role: "administrator", status: "active",
+      joined_at: Time.current
+    )
+    requester_account = accounts(:one)
+    group.group_memberships.where(account: requester_account).destroy_all
+
+    sign_in_as(users(:five))
+    post "#{api_v1_groups_path}/#{group.id}/join"
+    assert_response :created
+    membership = group.group_memberships.find_by(account: requester_account)
+    assert_equal "pending", membership.status
+
+    sign_out
+    sign_in_as(users(:three))
+    post "#{api_v1_groups_path}/#{group.id}/memberships/#{membership.id}/reject"
+
+    assert_response :success
+    assert_not GroupMembership.exists?(membership.id)
+  end
+
+  test "any eligible user may request to join a group with no organisation" do
+    group = groups(:u19_squad)
+    assert_nil group.organisation_id
+    group.update!(requires_approval: true)
+
+    sign_in_as(@other_coach)
+    post "#{api_v1_groups_path}/#{group.id}/join"
+
+    assert_response :created
+    membership = group.group_memberships.find_by(account: @other_coach.account)
+    assert_equal "pending", membership.status
   end
 
   test "a requester may withdraw their own pending join request" do

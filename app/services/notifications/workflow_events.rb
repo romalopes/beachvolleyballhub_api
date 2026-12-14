@@ -125,7 +125,9 @@ module Notifications
       when Organisation
         container.organisation_memberships.active.manageable.includes(:account).filter_map(&:account)
       when Group
-        container.group_memberships.owners.includes(:account).filter_map(&:account)
+        group_owners = container.group_memberships.owners.includes(:account).filter_map(&:account)
+        organisation_officers = container.organisation&.organisation_memberships&.active&.manageable&.includes(:account)&.filter_map(&:account) || []
+        (group_owners + organisation_officers).uniq
       else
         []
       end

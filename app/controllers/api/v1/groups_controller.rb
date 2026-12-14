@@ -28,7 +28,7 @@ module Api
                                           join leave approve_member reject_member update_member end_member
                                           add_created_profile_membership remove_created_profile_membership]
       before_action :require_group_reader!, only: :show
-      before_action :check_visibility!, only: %i[show update destroy add_members remove_member join add_created_profile_membership remove_created_profile_membership]
+      before_action :check_visibility!, only: %i[show update destroy add_members remove_member join leave add_created_profile_membership remove_created_profile_membership]
       before_action :authorize_owner!, only: %i[add_members remove_member update_member end_member]
 
       before_action :authorize_management!, only: %i[update destroy]
@@ -315,7 +315,8 @@ module Api
       end
 
       # Self-service leave: the signed-in account ends its own active membership.
-      # An owner cannot leave until ownership has been transferred.
+      # A sole owner cannot leave; an owner with other active members transfers
+      # ownership to the earliest remaining active member in the same transaction.
       def leave
         account = Current.user&.account
         if account.nil?
@@ -327,12 +328,35 @@ module Api
           return render json: { errors: [ "You are not an active member of this group." ] }, status: :not_found
         end
 
-        if membership.owner?
-          return render json: { errors: [ "Cannot leave group as its owner. Transfer ownership first." ] }, status: :unprocessable_entity
+        new_owner_membership_id = nil
+        unless membership.owner?
+          membership.end_membership!
+          render json: { removed: false, membership_id: membership.id, new_owner_membership_id: nil }
+          return
         end
 
-        membership.end_membership!
-        render json: { removed: false, membership_id: membership.id }
+        successor = @group.group_memberships.active
+                                         .where.not(id: membership.id)
+                                         .order(Arel.sql("joined_at ASC NULLS LAST, id ASC"))
+                                         .first
+        unless successor
+          return render json: { errors: [ "You are the only member and cannot leave this group." ] }, status: :unprocessable_entity
+        end
+
+        Group.transaction do
+          # The partial unique index allows only one active owner, so the
+          # departing owner must be demoted before the successor is promoted.
+          membership.update!(role: "member")
+          successor.update!(role: "owner")
+          new_owner_membership_id = successor.id
+          membership.end_membership!
+        end
+
+        render json: {
+          removed: false,
+          membership_id: membership.id,
+          new_owner_membership_id: new_owner_membership_id
+        }
       rescue ActiveRecord::RecordInvalid => e
         render json: { errors: e.record.errors.full_messages }, status: :unprocessable_entity
       end

@@ -160,15 +160,19 @@ class Group < ApplicationRecord
     requires_approval?
   end
 
-  # Who may approve a pending join request: the group's active owner, plus site
-  # oversight (curator/admin).
+  # Who may approve a pending join request: the group's active owner, the
+  # active owner/administrators of its organisation (when it has one), plus
+  # site oversight (curator/admin).
   def approvable_by?(member)
     account_id = member.is_a?(Account) ? member.id : member&.account&.id
     return true if member.respond_to?(:admin?) && member.admin?
     return true if member.respond_to?(:curator?) && member.curator?
     return false if account_id.nil?
 
-    group_memberships.owners.exists?(account_id: account_id)
+    return true if group_memberships.owners.exists?(account_id: account_id)
+
+    organisation.present? &&
+      organisation.organisation_memberships.active.manageable.where(account_id: account_id).exists?
   end
 
   # Active members, not rows. An ended membership is history about the squad and
@@ -198,6 +202,7 @@ class Group < ApplicationRecord
       can_archive: manageable_by?(Current&.user),
       can_delete: deletable_by?(Current&.user),
       can_approve_members: approvable_by?(Current&.user),
+      my_membership: current_user_membership,
       player_count: player_count,
       # Who runs it, from the membership rather than from `created_by`, so this
       # cannot drift from what `owner?` decides.
@@ -221,6 +226,18 @@ class Group < ApplicationRecord
   end
 
   private
+
+  # The signed-in account's own non-ended roster row, if any. The catalogue
+  # uses this to render Joined / Request pending without a second request.
+  def current_user_membership
+    account_id = Current&.user&.account&.id
+    return nil if account_id.nil?
+
+    membership = group_memberships.where(account_id: account_id).where.not(status: "ended").order(:id).first
+    return nil unless membership
+
+    { id: membership.id, status: membership.status, role: membership.role }
+  end
 
   def effective_default_location
     default_location || organisation&.default_location

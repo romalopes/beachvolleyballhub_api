@@ -112,7 +112,12 @@ class GroupMembership < ApplicationRecord
 
   def owner_cannot_leave
     if persisted? && role_in_database == "owner" && status_in_database == "active" && status != "active"
-      errors.add(:status, "cannot end the group owner's membership")
+      # A departing owner is allowed to end their membership once another
+      # active owner exists; the controller promotes a successor first.
+      other_owner = group.group_memberships.active.where(role: "owner").where.not(id: id).exists?
+      unless other_owner
+        errors.add(:status, "cannot end the group owner's membership")
+      end
     end
   end
 
