@@ -99,6 +99,10 @@ class Organisation < ApplicationRecord
            dependent: :restrict_with_error,
            inverse_of: :parent_organisation
 
+  # Groups belonging directly to this organisation (not descendant-inclusive).
+  # Groups are archive-not-delete and can exist without an organisation, so no cascade.
+  has_many :groups, dependent: :restrict_with_error
+
   normalizes :name, with: ->(value) { value.strip.presence }
   # An acronym is a display short form, so it is stored the way it is shown:
   # upcased, trimmed, and empty rather than a blank string. "FIVB" and "fivb"
@@ -402,7 +406,7 @@ class Organisation < ApplicationRecord
   # three queries, which is the right trade at that size.
   def metadata(editable_ids: nil, editable_all: false,
                manage_members_ids: nil, manage_members_all: false,
-               child_counts: nil, membership_counts: nil)
+               child_counts: nil, membership_counts: nil, group_counts: nil)
     {
       id: id,
       name: name,
@@ -449,6 +453,10 @@ class Organisation < ApplicationRecord
         id: created_by_account.id,
         name: created_by_account.full_name
       },
+      # Direct counts (not descendant-inclusive). Active memberships only; active
+      # groups only. See `OrganisationsController#index` for the grouped queries.
+      member_count: membership_counts ? membership_counts.fetch(id, 0) : member_count,
+      group_count: group_counts ? group_counts.fetch(id, 0) : groups.active.count,
       created_at: created_at,
       updated_at: updated_at
     }

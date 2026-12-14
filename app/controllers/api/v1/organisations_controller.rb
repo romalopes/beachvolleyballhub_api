@@ -140,13 +140,20 @@ module Api
         child_counts = Organisation.where(parent_organisation_id: ids)
                                    .group(:parent_organisation_id)
                                    .count
-        membership_counts = OrganisationMembership.where(organisation_id: ids)
+        # Active memberships only (not pending/suspended/ended), matching
+        # `Organisation#member_count` and the product's "current members" semantics.
+        membership_counts = OrganisationMembership.active.where(organisation_id: ids)
                                                    .group(:organisation_id)
                                                    .count
 
+        # Active groups only (not archived), direct membership only.
+        group_counts = Group.active.where(organisation_id: ids)
+                            .group(:organisation_id)
+                            .count
+
         render json: {
           data: records.map do |row|
-            serialize(row, child_counts: child_counts, membership_counts: membership_counts)
+            serialize(row, child_counts: child_counts, membership_counts: membership_counts, group_counts: group_counts)
           end,
           meta: meta
         }
@@ -883,7 +890,7 @@ module Api
         }
       end
 
-      def serialize(organisation, child_counts: nil, membership_counts: nil)
+      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil)
         # An anonymous caller of the public index holds no authority over any
         # node: every permission flag is false so the SPA renders no controls the
         # server would refuse. The `metadata` call keeps the same shape — counts
@@ -895,7 +902,8 @@ module Api
             manage_members_ids: Set.new,
             manage_members_all: false,
             child_counts: child_counts,
-            membership_counts: membership_counts
+            membership_counts: membership_counts,
+            group_counts: group_counts
           ).merge(
             can_edit: false,
             can_delete: false,
@@ -910,7 +918,8 @@ module Api
           manage_members_ids: manageable_organisation_ids,
           manage_members_all: Current.user.admin?,
           child_counts: child_counts,
-          membership_counts: membership_counts
+          membership_counts: membership_counts,
+          group_counts: group_counts
         )
       end
 
