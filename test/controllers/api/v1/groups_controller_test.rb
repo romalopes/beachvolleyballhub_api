@@ -944,4 +944,105 @@ class Api::V1::GroupsControllerTest < ActionDispatch::IntegrationTest
     assert_equal original_name, @u19.reload.name
     assert_equal "active", @u19.status
   end
+
+  # --- organisation-level authority (the live impersonation scenario) ---------
+
+  test "a player who owns the group's organisation can view it without roster membership" do
+    club = organisations(:northern_club)
+
+    # The player-only user gets an account and becomes an active owner of the club,
+    # but is not on the group's roster.
+    player_account = Account.create!(user: @player_user)
+    OrganisationMembership.create!(
+      organisation: club, account: player_account, memberable: player_account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+
+    group = Group.create!(
+      name: "Club squad", organisation: club, created_by: @admin
+    )
+    group.group_memberships.create!(
+      account: @admin.account, memberable: @admin.account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+    OrganisationMembership.create!(
+      organisation: club, account: @admin.account, memberable: @admin.account,
+      role: "member", status: "active", joined_at: Time.current
+    )
+
+    refute group.group_memberships.active.exists?(account_id: player_account.id)
+
+    sign_in_as(@player_user)
+
+    # Organisation read path: not on the roster, not a content manager.
+    get api_v1_group_path(group)
+    assert_response :success
+    assert_equal "Club squad", json["group"]["name"]
+  end
+
+  test "a player who owns the group's organisation can add members without roster membership" do
+    club = organisations(:northern_club)
+
+    player_account = Account.create!(user: @player_user)
+    OrganisationMembership.create!(
+      organisation: club, account: player_account, memberable: player_account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+
+    # A fellow club member who is not yet on the group's roster.
+    insider_user = User.create!(
+      email_address: "insider_club_member@example.com",
+      password_digest: BCrypt::Password.create("password")
+    )
+    insider = Account.create!(user: insider_user)
+    OrganisationMembership.create!(
+      organisation: club, account: insider, memberable: insider,
+      role: "member", status: "active", joined_at: Time.current
+    )
+
+    group = Group.create!(
+      name: "Club squad", organisation: club, created_by: @admin
+    )
+    group.group_memberships.create!(
+      account: @admin.account, memberable: @admin.account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+
+    sign_in_as(@player_user)
+
+    assert_difference "GroupMembership.count", 1 do
+      post_json members_api_v1_group_path(group), { account_ids: [ insider.id ] }
+    end
+    assert_response :success
+    assert_includes insider.reload.groups, group
+  end
+
+  test "a player who is only a club member cannot add members to a group in that club" do
+    club = organisations(:northern_club)
+
+    player_account = Account.create!(user: @player_user)
+    OrganisationMembership.create!(
+      organisation: club, account: player_account, memberable: player_account,
+      role: "member", status: "active", joined_at: Time.current
+    )
+
+    group = Group.create!(
+      name: "Club squad", organisation: club, created_by: @admin
+    )
+    group.group_memberships.create!(
+      account: @admin.account, memberable: @admin.account,
+      role: "owner", status: "active", joined_at: Time.current
+    )
+    OrganisationMembership.create!(
+      organisation: club, account: @admin.account, memberable: @admin.account,
+      role: "member", status: "active", joined_at: Time.current
+    )
+
+    sign_in_as(@player_user)
+
+    assert_no_difference "GroupMembership.count" do
+      post_json members_api_v1_group_path(group), { account_ids: [ @admin.account.id ] }
+    end
+    assert_response :forbidden
+  end
 end

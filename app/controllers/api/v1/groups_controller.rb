@@ -18,10 +18,12 @@ module Api
       include Pagination
 
       before_action :require_authentication
-      before_action :require_training_manager!, except: %i[index create show update destroy join leave add_created_profile_membership remove_created_profile_membership]
+      before_action :require_training_manager!, except: %i[index create show update destroy join leave add_members remove_member add_created_profile_membership remove_created_profile_membership]
       before_action :require_group_index_access!, only: :index
       before_action :require_group_creator!, only: :create
-      before_action :require_content_creator!, only: %i[add_members remove_member]
+      # add_members/remove_member are not training-manager or content-creator gated:
+      # roster writes stay protected by check_visibility!, shares_organisation?, and
+      # the (broadened) authorize_owner! gate below.
       before_action :set_group, only: %i[show update destroy add_members remove_member
                                           join leave approve_member reject_member update_member end_member
                                           add_created_profile_membership remove_created_profile_membership]
@@ -551,6 +553,7 @@ module Api
       def require_group_reader!
         return if Current.user&.content_manager?
         return if @group&.group_memberships&.active&.exists?(account_id: Current.user&.account&.id)
+        return if @group&.organisation && OrganisationAccess.can_read?(@group.organisation, Current.user)
 
         render json: { error: "Forbidden" }, status: :forbidden
       end
@@ -564,6 +567,8 @@ module Api
       def authorize_owner!
         return if @group.nil?
         return if Current.user&.admin? || @group.owner?(Current.user)
+        return if Current.user&.curator?
+        return if @group&.organisation && OrganisationAccess.can_manage_members?(@group.organisation, Current.user)
 
         render json: { error: "Forbidden" }, status: :forbidden
       end
