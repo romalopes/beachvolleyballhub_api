@@ -25,6 +25,18 @@ class LocationTest < ActiveSupport::TestCase
     assert_equal [ location ], Location.search("bch").to_a
   end
 
+  test "is_place_to_play defaults to false" do
+    location = Location.create!(name: "Default Beach")
+
+    assert_equal false, location.is_place_to_play
+  end
+
+  test "is_place_to_play can be persisted as true" do
+    location = Location.create!(name: "Flagged Beach", is_place_to_play: true)
+
+    assert_equal true, location.reload.is_place_to_play
+  end
+
   test "verified locations require provenance" do
     location = Location.new(name: "Test Beach", verification_status: "verified")
 

@@ -4,9 +4,57 @@ module Api
       include Pagination
       include LocationPayloads
 
-      before_action :require_authentication
+      NEARBY_DEFAULT_RADIUS_KM = 25.0
+      NEARBY_MAX_RADIUS_KM = 100.0
+      NEARBY_DEFAULT_LIMIT = 20
+      NEARBY_MAX_LIMIT = 50
+
+      # `nearby` is read-only discovery available to signed-out visitors,
+      # mirroring `OrganisationsController#nearby`. Everything else in this
+      # controller is authenticated management.
+      before_action :require_authentication, except: %i[nearby]
       before_action :set_location, only: %i[show update verify reject archive activate destroy]
       before_action :require_location_oversight!, only: %i[update verify reject archive activate destroy]
+
+      # Public discovery: curated playing locations near a point.
+      # Only active, verified locations explicitly flagged is_place_to_play
+      # with valid coordinates. Counts are aggregate-only (no private names).
+      def nearby
+        latitude = params[:latitude]
+        longitude = params[:longitude]
+        radius_input = params[:radius_km].presence || NEARBY_DEFAULT_RADIUS_KM
+        errors = GeoRadius.errors_for(latitude, longitude, radius_input)
+        errors << "radius_km must be no greater than #{NEARBY_MAX_RADIUS_KM.to_i}" if
+          errors.empty? && Float(radius_input) > NEARBY_MAX_RADIUS_KM
+
+        limit = nearby_limit(errors)
+        return render json: { errors: errors }, status: :unprocessable_entity if errors.any?
+
+        latitude, longitude, radius_km = GeoRadius.point(latitude, longitude, radius_input)
+        min_latitude, max_latitude, min_longitude, max_longitude =
+          GeoRadius.bounding_box(latitude, longitude, radius_km)
+        distance_sql = ActiveRecord::Base.sanitize_sql_array(
+          [ GeoRadius::HAVERSINE_SQL, latitude, latitude, longitude ]
+        )
+
+        locations = Location
+                      .selectable
+                      .where(is_place_to_play: true)
+                      .where.not(latitude: nil, longitude: nil)
+                      .where(
+                        "locations.latitude BETWEEN ? AND ? AND locations.longitude BETWEEN ? AND ?",
+                        min_latitude, max_latitude, min_longitude, max_longitude
+                      )
+                      .where(
+                        GeoRadius::HAVERSINE_DISTANCE_SQL,
+                        latitude, latitude, longitude, radius_km
+                      )
+                      .select("locations.*", "#{distance_sql} AS distance_km")
+                      .order(Arel.sql("distance_km ASC"), :id)
+                      .limit(limit)
+
+        render json: { locations: locations.map { |location| nearby_location_metadata(location) } }
+      end
 
       def index
         scope = Location.includes(:aliases).ordered
@@ -57,8 +105,11 @@ module Api
           location.verification_status = "verified"
           location.verified_by_account = Current.user.account
           location.verified_at = Time.current
+          # Oversight-only: classification captured atomically with verification.
+          location.is_place_to_play = location_oversight? && truthy_flag?(params[:location]&.[](:is_place_to_play))
         else
           location.verification_status = "proposed"
+          location.is_place_to_play = false
         end
         location.status = "active"
         geocoding_fingerprint = prepare_geocoding(location)
@@ -76,6 +127,19 @@ module Api
 
       def update
         @location.assign_attributes(location_params)
+        # Oversight-only reclassification: ordinary callers cannot change it.
+        if params[:location]&.key?(:is_place_to_play)
+          if location_oversight?
+            flag, flag_ok = parse_place_to_play_flag(params[:location][:is_place_to_play])
+            unless flag_ok
+              return render json: { errors: [ "is_place_to_play must be true or false" ] },
+                            status: :unprocessable_entity
+            end
+            @location.is_place_to_play = flag
+          end
+          # Non-oversight: silently ignore (update action is oversight-gated
+          # for verified venues; the propose flow never reaches here).
+        end
         geocoding_fingerprint = prepare_geocoding(@location)
         if @location.save
           LocationGeocodingJob.perform_later(@location.id, geocoding_fingerprint) if geocoding_fingerprint
@@ -92,8 +156,21 @@ module Api
                         status: :unprocessable_entity
         end
 
-        @location.verify!(account)
+        flag_input = params[:is_place_to_play].nil? ? params[:location]&.[](:is_place_to_play) : params[:is_place_to_play]
+        flag, flag_ok = parse_place_to_play_flag(flag_input)
+        unless flag_ok
+          return render json: { errors: [ "is_place_to_play must be true or false" ] },
+                        status: :unprocessable_entity
+        end
+
+        # Verification + classification saved atomically; neither persists alone.
+        Location.transaction do
+          @location.verify!(account)
+          @location.update!(is_place_to_play: flag)
+        end
         render json: { location: location_detail(@location) }
+      rescue ActiveRecord::RecordInvalid => e
+        render json: { errors: e.record.errors.full_messages }, status: :unprocessable_entity
       end
 
       def reject
@@ -158,13 +235,75 @@ module Api
         association.save(validate: false)
       end
 
+      def nearby_limit(errors)
+        return NEARBY_DEFAULT_LIMIT if params[:limit].blank?
+
+        limit = Integer(params[:limit], 10)
+        if limit <= 0
+          errors << "limit must be a positive integer"
+          return NEARBY_DEFAULT_LIMIT
+        end
+
+        [ limit, NEARBY_MAX_LIMIT ].min
+      rescue ArgumentError, TypeError
+        errors << "limit must be a positive integer"
+        NEARBY_DEFAULT_LIMIT
+      end
+
+      # Aggregate-only counts: distinct active organisations using this
+      # venue as their default, and distinct active independent groups
+      # (no organisation, shared visibility only) using it as default.
+      # Private groups are never counted (would leak their existence).
+      def nearby_location_metadata(location)
+        organisations_count = Organisation
+                                .where(status: "active", default_location_id: location.id)
+                                .distinct
+                                .count
+        independent_groups_count = Group
+                                     .active
+                                     .where(visibility: "shared", organisation_id: nil, default_location_id: location.id)
+                                     .distinct
+                                     .count
+        {
+          id: location.id,
+          name: location.name,
+          slug: location.slug,
+          location_type: location.location_type,
+          formatted_address: location.formatted_address,
+          locality: location.locality,
+          administrative_area: location.administrative_area,
+          country_code: location.country_code,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          distance_km: location.distance_km.to_f.round(1),
+          organisations_count: organisations_count,
+          independent_groups_count: independent_groups_count
+        }
+      end
+
+      def truthy_flag?(value)
+        ActiveModel::Type::Boolean.new.cast(value)
+      end
+
+      # Returns [flag, valid?]. Missing/nil input defaults to false (safe).
+      def parse_place_to_play_flag(value)
+        return [ false, true ] if value.nil?
+        return [ true, true ] if value == true || value.to_s == "true" || value.to_s == "1"
+        return [ false, true ] if value == false || value.to_s == "false" || value.to_s == "0" || value.to_s == ""
+
+        [ false, false ]
+      end
+
       def location_params
         permitted = params.require(:location).permit(
           :name, :location_type, :formatted_address, :locality, :administrative_area,
           :country_code, :timezone, :latitude, :longitude, :geocoding_status,
-          :source, :source_reference, :coordinate_source,
+          :source, :source_reference, :coordinate_source, :is_place_to_play,
           aliases_attributes: %i[id name source _destroy]
         )
+        # The flag is an oversight-only classification; never mass-assign it
+        # for ordinary callers (handled explicitly in create/update/verify).
+        permitted.delete(:is_place_to_play) unless location_oversight?
         unless location_oversight?
           permitted.delete(:latitude)
           permitted.delete(:longitude)

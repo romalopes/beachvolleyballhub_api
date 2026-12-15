@@ -184,6 +184,11 @@ Rails.application.routes.draw do
         end
       end
       resources :locations, only: %i[index show create update destroy] do
+        # Public read-only discovery of curated playing venues (IDENTITY-286).
+        # Collection route so it is not swallowed by `show`'s :id segment.
+        collection do
+          get :nearby
+        end
         member do
           post :verify
           post :reject

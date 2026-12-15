@@ -177,6 +177,7 @@ class Location < ApplicationRecord
       verification_status: verification_status,
       geocoding_status: geocoding_status,
       coordinate_source: coordinate_source,
+      is_place_to_play: is_place_to_play,
       map_url: map_url
     }
   end
