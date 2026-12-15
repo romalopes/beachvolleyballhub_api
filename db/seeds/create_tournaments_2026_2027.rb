@@ -1,5 +1,5 @@
 # Seeding file to create tournaments from beachvolleyballhub_tournaments_2026_2027.json
-# Ensures organisations and locations exist (creating/approving if missing)
+# Ensures organisations and locations exist (looking up pre-seeded locations)
 # Creates tournaments and reports what wasn't uploaded
 # Run with:
 #   bin/rails runner db/seeds/create_tournaments_2026_2027.rb
@@ -13,53 +13,25 @@ tournaments_data = data['tournaments'] || []
 created_tournaments = []
 failed_tournaments = []
 
-# Step 1: Ensure locations exist and are approved (needed before tournaments)
-loc_names = tournaments_data.map { |t| t['location_name'] }.uniq
-loc_names.each do |loc_name|
+# Special location name mappings for tournament data
+LOCATION_NAME_MAP = {
+  "Canberra" => "Lyneham Beach Volleyball Centre",
+  "Melbourne beach venue TBC" => nil,
+  "Venue TBC" => nil,
+  "Glenelg / metropolitan beach venue" => "Glenelg",
+  "South Melbourne Beach / St Kilda" => "South Melbourne Beach",
+  "Blacktown City Beach" => "Blacktown City Beach",
+}.freeze
+
+# Step 1: Resolve location names and look up pre-seeded locations
+tournaments_data.each do |t|
+  loc_name = t['location_name']
   next if loc_name.blank?
 
-  admin_area = case loc_name
-               when /ACT|Canberra/ then 'ACT'
-               when /NSW|Sydney/ then 'NSW'
-               when /VIC|Melbourne/ then 'VIC'
-               when /QLD|Brisbane/ then 'QLD'
-               when /SA/ then 'SA'
-               when /TAS/ then 'TAS'
-               when /WA/ then 'WA'
-               when /NT/ then 'NT'
-               else 'NSW'
-               end
+  mapped = LOCATION_NAME_MAP[loc_name]
+  next if mapped.nil? # Skip TBC locations
 
-  loc_type = case loc_name.downcase
-             when /(beach|sand|shore)/i then 'beach'
-             when /(venue|stadium|court)/i then 'sports_venue'
-             when /(park)/i then 'park'
-             else 'beach'
-             end
-
-  loc = Location.find_or_create_by!(name: loc_name) do |l|
-    l.location_type = loc_type
-    l.status = 'active'
-    l.verification_status = 'verified'
-    l.geocoding_status = 'resolved'
-    l.country_code = 'AU'
-    l.formatted_address = loc_name
-    l.locality = loc_name
-    l.administrative_area = admin_area
-    l.timezone = case loc_name
-                 when /Sydney|New South Wales/ then 'Australia/Sydney'
-                 when /Melbourne|Victoria/ then 'Australia/Melbourne'
-                 when /Brisbane|Queensland/ then 'Australia/Brisbane'
-                 when /Adelaide|South Australia/ then 'Australia/Adelaide'
-                 when /Perth|Western Australia/ then 'Australia/Perth'
-                 when /Hobart|Tasmania/ then 'Australia/Hobart'
-                 else 'Australia/Sydney'
-                 end
-    l.latitude = nil
-    l.longitude = nil
-    l.source = 'seed'
-    l.verified_at = Time.current
-  end
+  t['resolved_location_name'] = mapped || loc_name
 end
 
 # Step 2: Create tournaments (organisations are found/created per-tournament)
@@ -67,7 +39,8 @@ tournaments_data.each do |t|
   org_data = t['organisation']
   org_name = org_data['name']
   org_acronym = org_data['acronym']
-  loc_name = t['location_name']
+  loc_name = t['resolved_location_name']
+  next unless loc_name
 
   loc = Location.find_by(name: loc_name)
 
@@ -138,5 +111,5 @@ end
 puts "Created: #{created_tournaments.size}/#{tournaments_data.size}"
 failed_tournaments.map { |f| puts "Failed to create tournament '#{f[:name]}': #{f[:error]} (#{f[:class]})" }
 puts "Organisations ensured: #{Organisation.where(name: tournaments_data.map { |t| t['organisation']['name'] }.uniq).count}"
-puts "Locations ensured and approved: #{loc_names.size}"
+puts "Locations ensured and approved: #{tournaments_data.map { |t| t['resolved_location_name'] }.compact.uniq.size}"
 puts "=== TOURNAMENT SEEDING COMPLETE ==="

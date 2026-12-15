@@ -4,143 +4,25 @@
 # Run with:
 #   bin/rails runner db/seeds/australian_organisations.rb
 #
-# Locations are created as active + verified so they satisfy
+# Locations are loaded from locations_australian_beaches.rb. They are
+# created as active + verified so they satisfy
 # OrganisationLocation#location_is_selectable (must be selectable).
 # Verification provenance is supplied via `source: "seed"` so no account
 # is required.
 
-# ---------------------------------------------------------------------------
-# Locations (Sydney beaches)
-# ---------------------------------------------------------------------------
+# Load locations first
+require_relative 'locations_australian_beaches'
 
-location_data = [
-  {
-    name: "Coogee Beach",
-    locality: "Coogee",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.9223,
-    longitude: 151.2530,
-    notes: "Popular ocean beach in Sydney's eastern suburbs, home of CBVA.",
-  },
-  {
-    name: "Manly Beach",
-    locality: "Manly",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.7970,
-    longitude: 151.2868,
-    notes: "Iconic northern beaches surf spot, hub for NBVA and Manly beach volleyball.",
-  },
-  {
-    name: "Maroubra Beach",
-    locality: "Maroubra",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.9500,
-    longitude: 151.2447,
-    notes: "Eastern suburbs beach known for its long swell and local volleyball scene.",
-  },
-  {
-    name: "Bondi Beach",
-    locality: "Bondi",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.8915,
-    longitude: 151.2757,
-    notes: "World-famous beach with an active casual volleyball community.",
-  },
-  {
-    name: "Tamarama Beach",
-    locality: "Tamarama",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.8999,
-    longitude: 151.2699,
-    notes: "Small beach between Bondi and Bronte, popular with locals.",
-  },
-  {
-    name: "Clovelly Beach",
-    locality: "Clovelly",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.91322,
-    longitude: 151.2659,
-    notes: "Protected bay beach between Coogee and Bronte, good for beginners.",
-  },
-  {
-    name: "Brighton Le Sands Beach",
-    locality: "Brighton Le Sands",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.961126,
-    longitude: 151.156877,
-    notes: "Beach on Botany Bay in Sydney's southern suburbs, popular for kitesurfing and casual volleyball.",
-  },
-  {
-    name: "Blacktown City Beach Volleyball Courts",
-    locality: "Blacktown",
-    administrative_area: "NSW",
-    country_code: "AU",
-    latitude: -33.7322,
-    longitude: 150.9324,
-    notes: "Dedicated beach volleyball courts in Sydney's western suburbs, operated by Blacktown City Beach Volleyball.",
-  },
-  {
-    name: "St Kilda Beach",
-    locality: "St Kilda",
-    administrative_area: "VIC",
-    country_code: "AU",
-    latitude: -37.8664,
-    longitude: 144.9686,
-    notes: "Melbourne's iconic bayside beach, home of Vic Beach and the Victorian beach volleyball scene.",
-  },
-  {
-    name: "Surfers Paradise Beach",
-    locality: "Surfers Paradise",
-    administrative_area: "QLD",
-    country_code: "AU",
-    latitude: -28.0021,
-    longitude: 153.4279,
-    notes: "Gold Coast's famous beach, hub of Queensland beach volleyball.",
-  },
-  {
-    name: "Cottesloe Beach",
-    locality: "Cottesloe",
-    administrative_area: "WA",
-    country_code: "AU",
-    latitude: -31.9989,
-    longitude: 115.7518,
-    notes: "Perth's popular beach with dedicated volleyball courts, home of Hub Beach Volleyball.",
-  },
-].freeze
-
+# Build locations hash from the seeded locations
 locations = {}
-location_data.each do |attrs|
-  notes = attrs.delete(:notes)
-  locations[attrs[:name]] = Location.find_or_create_by!(name: attrs[:name]) do |loc|
-    loc.location_type = "beach"
-    loc.status = "active"
-    loc.verification_status = "verified"
-    loc.geocoding_status = "resolved"
-    loc.coordinate_source = "manual"
-    loc.source = "seed"
-    loc.verified_at = Time.current
-    loc.normalized_name = Location.normalize_name(attrs[:name])
-    loc.formatted_address = "#{attrs[:name]}, #{attrs[:locality]}, #{attrs[:administrative_area]}, Australia"
-    loc.country_code = attrs[:country_code]
-    loc.latitude = attrs[:latitude]
-    loc.longitude = attrs[:longitude]
-    loc.internal_notes = notes
-  end
-  locations[attrs[:name]].update!(
-    internal_notes: notes,
-    status: "active",
-    verification_status: "verified",
-  )
-end
-
-puts "Seeded #{locations.size} locations"
+Location.where(name: [
+  "Coogee Beach", "Manly Beach", "Maroubra Beach", "Bondi Beach",
+  "Tamarama Beach", "Clovelly Beach", "Brighton Le Sands Beach",
+  "Blacktown City Beach", "St Kilda Beach", "Surfers Paradise Beach",
+  "Cottesloe Beach", "Nobbys Beach", "Newcastle Beach",
+  "South City Beach", "Lyneham Beach Volleyball Centre",
+  "South Melbourne Beach"
+]).each { |loc| locations[loc.name] = loc }
 
 # ---------------------------------------------------------------------------
 # Organisations
@@ -226,7 +108,7 @@ org_data = [
     acronym: "BCBV",
     organisation_type: "club",
     description: "Dedicated beach volleyball club operating courts in Sydney's western suburbs.",
-    location_name: "Blacktown City Beach Volleyball Courts",
+    location_name: "Blacktown City Beach",
     website: nil,
     parent_name: "Volleyball NSW",
   },
@@ -305,6 +187,29 @@ org_data = [
     website: "https://gcubvolleyball.com/",
     parent_name: "Volleyball Queensland",
   },
+  {
+    name: "Hunter Volleyball Inc.",
+    acronym: "HVB",
+    organisation_type: "association",
+    description: "Community beach volleyball organisation running year-round programs and social tournaments at Nobbys and Newcastle beaches. Hosts annual Australia Day competition (30+ years), Halloween, and Christmas events.",
+    location_name: "Nobbys Beach",
+    website: "https://www.huntervolleyball.com.au",
+    parent_name: "Volleyball NSW",
+  },
+  {
+    name: "Volleyball Australia",
+    acronym: "VA",
+    organisation_type: "state_federation",
+    description: "The national governing body for volleyball in Australia, organiser of the Australian Beach Volleyball Tour (ABVT).",
+    website: "https://volleyball.org.au",
+  },
+  {
+    name: "Fédération Internationale de Volleyball",
+    acronym: "FIVB",
+    organisation_type: "international_federation",
+    description: "The world governing body for volleyball and beach volleyball, organiser of the Beach Pro Tour (Beach Elite and Beach World Series events).",
+    website: "https://www.fivb.com",
+  },
 ].freeze
 
 organisations = {}
@@ -352,4 +257,24 @@ organisations.each do |name, data|
 end
 
 puts "Linked #{organisations.count { |_, d| d[:location_name] }} organisations to their locations"
+
+# Additional location links for organisations with multiple beaches
+hunter = Organisation.find_by(name: "Hunter Volleyball Inc.")
+if hunter
+  [ "Newcastle Beach" ].each do |loc_name|
+    loc = Location.find_by(name: loc_name)
+    next unless loc
+    OrganisationLocation.find_or_create_by!(organisation: hunter, location: loc)
+  end
+end
+
+melbourne_uni = Organisation.find_by(name: "Melbourne University Beach Volleyball Club")
+if melbourne_uni
+  [ "Brighton Le Sands Beach" ].each do |loc_name|
+    loc = Location.find_by(name: loc_name)
+    next unless loc
+    OrganisationLocation.find_or_create_by!(organisation: melbourne_uni, location: loc)
+  end
+end
+
 puts "Australian organisations seeding complete"
