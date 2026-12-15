@@ -77,13 +77,28 @@ tournaments_data.each do |t|
 
   division_scheme = t['division_scheme'] || 'letter'
 
-  # Find or create organisation by name first, then by acronym
+  # Find or create organisation:
+  # 1. Try exact name match first
+  # 2. If not found and the provided name looks like an acronym (short, uppercase), try acronym match
+  # 3. If still not found, try the explicit acronym field if present in JSON
+  # 4. If still not found, create new
   org = Organisation.find_by(name: org_name)
+
+  # Check if org_name looks like an acronym (e.g., "NBVA", "VNSW", "CBVA")
+  # and try to find by acronym if name lookup failed
+  looks_like_acronym = org_name.present? && org_name.length <= 6 && org_name.upcase == org_name
+  if org.nil? && looks_like_acronym
+    org = Organisation.find_by(acronym: org_name)
+  end
+
+  # Also try the explicit acronym field if present in JSON
   if org.nil? && org_acronym.present?
     org = Organisation.find_by(acronym: org_acronym)
   end
+
   if org.nil?
-    # Create new organisation with the acronym from JSON
+    # Create new organisation - use the name from JSON, but if it looks like an acronym,
+    # we still use it as the name (the JSON source may not have full names)
     org = Organisation.create!(
       name: org_name,
       acronym: org_acronym,
