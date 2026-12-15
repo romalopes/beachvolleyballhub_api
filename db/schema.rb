@@ -91,7 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.string "languages"
     t.integer "years_experience", default: 0
     t.string "website"
-    t.string "profile_visibility", default: "private", null: false
+    t.string "profile_visibility", default: "public", null: false
     t.jsonb "section_visibility", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

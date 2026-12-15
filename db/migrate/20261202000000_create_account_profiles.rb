@@ -8,7 +8,7 @@ class CreateAccountProfiles < ActiveRecord::Migration[8.1]
       t.string :languages
       t.integer :years_experience, default: 0
       t.string :website
-      t.string :profile_visibility, null: false, default: "private"
+      t.string :profile_visibility, null: false, default: "public" 
       t.jsonb :section_visibility, null: false, default: {}
       t.timestamps
     end

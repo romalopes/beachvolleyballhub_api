@@ -7,6 +7,7 @@ class Account < ApplicationRecord
   belongs_to :user
   has_one :account_address, dependent: :destroy
   has_one :account_profile, dependent: :destroy
+  after_create :create_default_account_profile
   has_one :contact_detail, inverse_of: :account, dependent: :destroy, autosave: true
   has_many :player_profiles, dependent: :restrict_with_error
   has_many :profile_history_entries, through: :player_profiles
@@ -82,5 +83,9 @@ class Account < ApplicationRecord
     # second name field to User.
     contact.first_name = user&.email_address.to_s.split("@", 2).first.presence if contact.first_name.blank?
     contact.email = user.email_address if contact.email.blank? && user&.email_address.present?
+  end
+
+  def create_default_account_profile
+    create_account_profile!(profile_visibility: "public")
   end
 end
