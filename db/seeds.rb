@@ -9,11 +9,11 @@ load Rails.root.join("db/seeds/seeds_destroy.rb")
 # Run with: bin/rails runner db/seeds/reset_pk_sequences.rb
 load Rails.root.join("db/seeds/reset_pk_sequences.rb")
 
-# Create the five requested accounts.
-load Rails.root.join("db/seeds/seeds_create_accounts.rb")
-
 # Seed Roles (idempotent)
 load Rails.root.join("db/seeds/roles.rb")
+
+# Create the five requested accounts.
+load Rails.root.join("db/seeds/seeds_create_accounts.rb")
 
 # Seed Disciplines, Skills and Drills
 load Rails.root.join("db/seeds/disciplines_skills_drills.rb")
@@ -24,14 +24,18 @@ load Rails.root.join("db/seeds/video_categories_tags.rb")
 # Seed Analysis Packages (IDENTITY-265)
 load Rails.root.join("db/seeds/analysis_packages.rb")
 
-# user = User.find_or_create_by!(email: "6H7VX@example.com") { |u| u.password = "password" }
-# user.add_role(:admin)
-
 # Subscription plans and feature catalogue (IDENTITY-116). Idempotent: see the
 # file for the rules on what a reseed will and will not overwrite.
 load Rails.root.join("db/seeds/subscriptions.rb")
 
+# venues sourced from tournament data and known volleyball hubs.
+load Rails.root.join("db/seeds/locations_australian_beaches.rb")
+
 # Australian beach volleyball organisations and their beach locations.
 load Rails.root.join("db/seeds/australian_organisations.rb")
+
+# Creates tournaments and reports what wasn't uploaded
+load Rails.root.join("db/seeds/create_tournaments_2026_2027.rb")
+
 
 puts "Seeding complete"

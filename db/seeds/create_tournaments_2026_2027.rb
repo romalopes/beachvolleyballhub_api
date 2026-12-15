@@ -16,8 +16,8 @@ failed_tournaments = []
 # Special location name mappings for tournament data
 LOCATION_NAME_MAP = {
   "Canberra" => "Lyneham Beach Volleyball Centre",
-  "Melbourne beach venue TBC" => nil,
-  "Venue TBC" => nil,
+  "Melbourne beach venue TBC" => "nil",
+  "Venue TBC" => "nil",
   "Glenelg / metropolitan beach venue" => "Glenelg",
   "South Melbourne Beach / St Kilda" => "South Melbourne Beach",
   "Blacktown City Beach" => "Blacktown City Beach",
@@ -25,13 +25,12 @@ LOCATION_NAME_MAP = {
 
 # Step 1: Resolve location names and look up pre-seeded locations
 tournaments_data.each do |t|
+
   loc_name = t['location_name']
   next if loc_name.blank?
-
   mapped = LOCATION_NAME_MAP[loc_name]
-  next if mapped.nil? # Skip TBC locations
-
-  t['resolved_location_name'] = mapped || loc_name
+  # next if mapped.nil? # Skip TBC locations
+  t['resolved_location_name'] = (mapped == "nil") ? nil : (mapped || loc_name)
 end
 
 # Step 2: Create tournaments (organisations are found/created per-tournament)
@@ -40,13 +39,12 @@ tournaments_data.each do |t|
   org_name = org_data['name']
   org_acronym = org_data['acronym']
   loc_name = t['resolved_location_name']
-  next unless loc_name
-
-  loc = Location.find_by(name: loc_name)
+  # next unless loc_name
+  loc = Location.find_by(name: loc_name) if loc_name
 
   puts "Processing tournament: #{t['name']} (Organisation: #{org_name}, Location: #{loc_name})"
   puts "Location found: #{loc.present? ? loc.name : 'Not found'}"
-  next unless loc
+  # next unless loc
 
   division_scheme = t['division_scheme'] || 'letter'
 
