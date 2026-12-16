@@ -127,8 +127,13 @@ module Api
         # drops it. The federation tree is a small, bounded domain (federations down
         # to clubs), so the unbounded read is the honest trade here. Every other
         # caller still gets a bounded page.
+        #
+        # The tree payload is lightweight: only the fields the directory row needs,
+        # plus `default_location.locality` for search. Associated records (members,
+        # groups) are counts only — never nested.
         records, meta =
           if params[:tree].present?
+            organisations = organisations.includes(:default_location)
             all = organisations.to_a
             [ all, { page: 1, per_page: all.size, total: all.size, total_pages: 1 } ]
           else
@@ -153,7 +158,7 @@ module Api
 
         render json: {
           data: records.map do |row|
-            serialize(row, child_counts: child_counts, membership_counts: membership_counts, group_counts: group_counts)
+            serialize(row, child_counts: child_counts, membership_counts: membership_counts, group_counts: group_counts, tree: params[:tree].present?)
           end,
           meta: meta
         }
@@ -890,7 +895,16 @@ module Api
         }
       end
 
-      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil)
+      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, tree: false)
+        if tree
+          return tree_metadata(
+            organisation,
+            child_counts: child_counts,
+            membership_counts: membership_counts,
+            group_counts: group_counts
+          )
+        end
+
         # An anonymous caller of the public index holds no authority over any
         # node: every permission flag is false so the SPA renders no controls the
         # server would refuse. The `metadata` call keeps the same shape — counts
@@ -921,6 +935,33 @@ module Api
           membership_counts: membership_counts,
           group_counts: group_counts
         )
+      end
+
+      # Lightweight serializer for the organisation tree directory. Returns only
+      # the fields the directory row needs: identity, hierarchy position, counts,
+      # logo, status, permission flags, and default location locality for search.
+      # Excludes description, website, created_by_account, full default_location,
+      # timestamps and roster-authority flags that the tree does not render.
+      def tree_metadata(organisation, child_counts: nil, membership_counts: nil, group_counts: nil)
+        {
+          id: organisation.id,
+          name: organisation.name,
+          slug: organisation.slug,
+          acronym: organisation.acronym,
+          parent_organisation_id: organisation.parent_organisation_id,
+          organisation_type: organisation.organisation_type,
+          status: organisation.status,
+          status_label: organisation.status_label,
+          logo_url: organisation.logo_url,
+          logo_attached: organisation.logo_attached?,
+          child_count: child_counts ? child_counts.fetch(organisation.id, 0) : organisation.child_organisations.count,
+          depth: organisation.depth,
+          member_count: membership_counts ? membership_counts.fetch(organisation.id, 0) : organisation.member_count,
+          group_count: group_counts ? group_counts.fetch(organisation.id, 0) : organisation.group_count,
+          default_location: organisation.default_location ? { locality: organisation.default_location.locality } : nil,
+          can_edit: organisation.can_edit_flag(editable_organisation_ids, editable_all?),
+          can_delete: organisation.deletable_with_counts?(child_counts, membership_counts),
+        }
       end
 
       # The organisations whose roster the caller may run: a site admin runs every
@@ -959,7 +1000,7 @@ module Api
       def editable_all?
         return @editable_all if defined?(@editable_all)
 
-        @editable_all = Current.user.admin? || Current.user.curator?
+        @editable_all = Current.user.admin? || Current.user.curator? if Current.user.present?
       end
 
       # The organisations the caller may edit, resolved in a fixed number of queries

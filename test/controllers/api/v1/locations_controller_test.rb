@@ -509,6 +509,87 @@ class Api::V1::LocationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "manual", location.geocoding_status
   end
 
+  test "index filters by is_place_to_play true returns only curated places" do
+    curated = Location.create!(
+      name: "Curated Beach",
+      verification_status: "verified",
+      verified_at: Time.current,
+      source: "test",
+      is_place_to_play: true
+    )
+    Location.create!(
+      name: "Uncurated Beach",
+      verification_status: "verified",
+      verified_at: Time.current,
+      source: "test",
+      is_place_to_play: false
+    )
+    sign_in_as(@admin)
+
+    get api_v1_locations_path, params: { is_place_to_play: true, per_page: 100 }
+
+    assert_response :success
+    ids = response.parsed_body.fetch("locations").map { |row| row.fetch("id") }
+    assert_equal [ curated.id ], ids
+  end
+
+  test "index filters by is_place_to_play false returns only non-curated places" do
+    # Note: the setup method creates @verified with is_place_to_play: false (default)
+    curated = Location.create!(
+      name: "Curated Beach",
+      verification_status: "verified",
+      verified_at: Time.current,
+      source: "test",
+      is_place_to_play: true
+    )
+    uncurated = Location.create!(
+      name: "Uncurated Beach",
+      verification_status: "verified",
+      verified_at: Time.current,
+      source: "test",
+      is_place_to_play: false
+    )
+    sign_in_as(@admin)
+
+    get api_v1_locations_path, params: { is_place_to_play: false, per_page: 100 }
+
+    assert_response :success
+    ids = response.parsed_body.fetch("locations").map { |row| row.fetch("id") }
+    # Includes both the setup location (@verified) and our test uncurated location
+    assert_includes ids, uncurated.id
+    assert_includes ids, @verified.id
+    assert_not_includes ids, curated.id
+    assert_equal 2, ids.length
+  end
+
+  test "index without is_place_to_play returns all locations regardless of flag" do
+    curated = Location.create!(
+      name: "Curated Beach",
+      verification_status: "verified",
+      verified_at: Time.current,
+      source: "test",
+      is_place_to_play: true
+    )
+    uncurated = Location.create!(
+      name: "Uncurated Beach",
+      verification_status: "verified",
+      verified_at: Time.current,
+      source: "test",
+      is_place_to_play: false
+    )
+    sign_in_as(@admin)
+
+    get api_v1_locations_path, params: { per_page: 100 }
+
+    assert_response :success
+    ids = response.parsed_body.fetch("locations").map { |row| row.fetch("id") }
+    # Includes setup location + our two test locations
+    assert_includes ids, curated.id
+    assert_includes ids, uncurated.id
+    assert_includes ids, @verified.id
+    assert_equal 3, ids.length
+  end
+
   test "verified locations can be listed by search with the attach filters applied" do
     Location.create!(name: "Pending Beach")
     sign_in_as(@player)

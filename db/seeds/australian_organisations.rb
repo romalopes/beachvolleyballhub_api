@@ -30,11 +30,44 @@ Location.where(name: [
 
 org_data = [
   {
+    name: "Fédération Internationale de Volleyball",
+    acronym: "FIVB",
+    organisation_type: "international_federation",
+    description: "The world governing body for volleyball and beach volleyball, organiser of the Beach Pro Tour (Beach Elite and Beach World Series events).",
+    website: "https://www.fivb.com",
+  },
+  {
+    name: "Volleyball Australia",
+    acronym: "VA",
+    organisation_type: "state_federation",
+    description: "The national governing body for volleyball in Australia, organiser of the Australian Beach Volleyball Tour (ABVT).",
+    website: "https://volleyball.org.au",
+    parent_name: "Fédération Internationale de Volleyball",
+  },
+  {
+    name: "Volleyball ACT",
+    acronym: "VACT",
+    organisation_type: "state_federation",
+    description: "The state body for the Australian Capital Territory, governing beach volleyball across the territory.",
+    website: "https://www.volleyballact.com.au/",
+    parent_name: "Volleyball Australia",
+  },
+  {
+    name: "Canberra Beach Volley",
+    acronym: "CBR",
+    organisation_type: "association",
+    description: "Canberra's beach volleyball association, running the ACT Beach Series at Lyneham Beach Volleyball Centre.",
+    location_name: "Lyneham Beach Volleyball Centre",
+    website: "https://www.cbr-beach-volley.net/",
+    parent_name: "Volleyball ACT",
+  },
+  {
     name: "Volleyball NSW",
     acronym: "VNSW",
     organisation_type: "state_federation",
     description: "The state body for New South Wales, governing beach volleyball across the state.",
     website: "https://www.volleyballnsw.com.au/",
+    parent_name: "Volleyball Australia"
   },
   {
     name: "Coogee Beach Volleyball Association",
@@ -118,6 +151,7 @@ org_data = [
     organisation_type: "state_federation",
     description: "The state body for Victoria, governing beach volleyball across the state.",
     website: "https://volleyballvictoria.org.au/",
+    parent_name: "Volleyball Australia"
   },
   {
     name: "Vic Beach",
@@ -134,6 +168,7 @@ org_data = [
     organisation_type: "state_federation",
     description: "The state body for Queensland, governing beach volleyball across the state.",
     website: "https://vq.org.au/",
+    parent_name: "Volleyball Australia"
   },
   {
     name: "Beach Volleyball Gold Coast",
@@ -150,6 +185,7 @@ org_data = [
     organisation_type: "state_federation",
     description: "The state body for Western Australia, governing beach volleyball across the state.",
     website: "https://volleyballwa.com.au/",
+    parent_name: "Volleyball Australia"
   },
   {
     name: "Hub Beach Volleyball",
@@ -195,20 +231,6 @@ org_data = [
     location_name: "Nobbys Beach",
     website: "https://www.huntervolleyball.com.au",
     parent_name: "Volleyball NSW",
-  },
-  {
-    name: "Volleyball Australia",
-    acronym: "VA",
-    organisation_type: "state_federation",
-    description: "The national governing body for volleyball in Australia, organiser of the Australian Beach Volleyball Tour (ABVT).",
-    website: "https://volleyball.org.au",
-  },
-  {
-    name: "Fédération Internationale de Volleyball",
-    acronym: "FIVB",
-    organisation_type: "international_federation",
-    description: "The world governing body for volleyball and beach volleyball, organiser of the Beach Pro Tour (Beach Elite and Beach World Series events).",
-    website: "https://www.fivb.com",
   },
 ].freeze
 

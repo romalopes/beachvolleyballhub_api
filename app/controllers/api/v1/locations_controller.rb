@@ -69,6 +69,11 @@ module Api
         if params[:verification_status].present?
           scope = scope.where(verification_status: params[:verification_status])
         end
+        if params[:is_place_to_play].present?
+          scope = scope.where(
+            is_place_to_play: ActiveModel::Type::Boolean.new.cast(params[:is_place_to_play]),
+          )
+        end
         records, meta = paginate(scope)
         rows = records.map { |location| location_summary(location) }
         render json: { data: rows, locations: rows, meta: meta }
