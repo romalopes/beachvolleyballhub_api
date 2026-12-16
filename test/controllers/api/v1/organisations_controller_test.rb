@@ -289,6 +289,72 @@ class Api::V1::OrganisationsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "tree payload carries classification, country and locality for the directory" do
+    # An independent club with a default location: its directory country is
+    # derived from that location, and its locality is searchable top-level.
+    location = Location.create!(
+      name: "Maroubra Beach", locality: "Maroubra", country_code: "au",
+      verification_status: "verified", verified_at: Time.current,
+      geocoding_status: "manual", coordinate_source: "manual", source: "test"
+    )
+    maroubra = organisations(:maroubra_club)
+    OrganisationLocation.create!(organisation: maroubra, location: location)
+    maroubra.update!(default_location: location)
+
+    sign_in_as(@coach)
+    get "/api/v1/organisations", params: { tree: "1" }
+    assert_response :success
+
+    rows = json["data"].index_by { |row| row["id"] }
+
+    # Federation nodes are official; the international body has no represented
+    # country — its Swiss-style headquarters would say nothing about it.
+    fivb = rows.fetch(@fivb.id)
+    assert_equal "official", fivb["classification"]
+    assert_nil fivb["country_code"]
+
+    australia = rows.fetch(@australia.id)
+    assert_equal "official", australia["classification"]
+
+    # The independently classified club groups by its location's country.
+    independent = rows.fetch(maroubra.id)
+    assert_equal "independent", independent["classification"]
+    assert_equal "AU", independent["country_code"]
+    assert_equal "Maroubra", independent["locality"]
+
+    # An unclassified record still renders — under Other — rather than
+    # disappearing, and stays nil in the database sense.
+    unclassified = rows.fetch(organisations(:retired_association).id)
+    assert_equal "other", unclassified["classification"]
+
+    # The directory row stays lean: no record text, no timestamps, no unwrapped
+    # location object.
+    independent.each_key do |field|
+      assert_not_includes %w[description website created_at updated_at default_location], field
+    end
+  end
+
+  test "classification and represented country are admin-only claims on update" do
+    # A curator may correct any record's text, but where a club sits in the shared
+    # directory — and which country group claims it — is the same kind of claim as
+    # re-parenting, so it is quietly dropped rather than applied.
+    sign_in_as(@curator)
+    patch_json "/api/v1/organisations/#{@club.id}",
+               organisation: { classification: "independent", represented_country_code: "NZ" }
+    assert_response :success
+    # The classification is quietly dropped rather than applied; the record keeps
+    # the value it already had.
+    assert_equal "official", @club.reload.classification
+    assert_nil @club.reload.represented_country_code
+
+    sign_in_as(@admin)
+    patch_json "/api/v1/organisations/#{@club.id}",
+               organisation: { classification: "independent", represented_country_code: " nz " }
+    assert_response :success
+    assert_equal "independent", @club.reload.classification
+    assert_equal "NZ", @club.reload.represented_country_code
+  end
+
   test "a profile creator can add and remove their recorded player profile" do
     creator = users(:three)
     profile = PlayerProfile.new(display_name: "Creator managed player")

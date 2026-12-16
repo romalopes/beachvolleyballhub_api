@@ -422,4 +422,76 @@ class OrganisationTest < ActiveSupport::TestCase
     assert_not organisation.destroy
     assert_includes organisation.errors[:base], "Cannot delete record because dependent tournaments exist"
   end
+
+  # --- directory classification and country (issue #288) ----------------------
+
+  test "classification accepts the three directory buckets and nil" do
+    organisation = Organisation.create!(name: "Classified Club", slug: "classified-club")
+
+    # nil is "not classified yet" — a legal, renderable state that presents as
+    # "other" without claiming so in the database.
+    assert_nil organisation.classification
+    assert_equal "other", organisation.resolved_classification
+
+    %w[official independent other].each do |value|
+      organisation.update!(classification: value)
+      assert_equal value, organisation.classification
+      assert_equal value, organisation.resolved_classification
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      organisation.update!(classification: "official-ish")
+    end
+  end
+
+  test "represented country code is normalised to ISO alpha-2 or refused" do
+    organisation = Organisation.create!(name: "Country Club", slug: "country-club", represented_country_code: " au ")
+    assert_equal "AU", organisation.represented_country_code
+
+    assert_raises(ActiveRecord::RecordInvalid) { organisation.update!(represented_country_code: "AUS") }
+    assert_raises(ActiveRecord::RecordInvalid) { organisation.update!(represented_country_code: "1Z") }
+  end
+
+  test "directory country prefers the represented country over the default location" do
+    location = Location.create!(
+      name: "Bondi Beach", locality: "Bondi", country_code: "au",
+      verification_status: "verified", verified_at: Time.current,
+      geocoding_status: "manual", coordinate_source: "manual", source: "test"
+    )
+    organisation = Organisation.create!(name: "Bondi Club", slug: "bondi-club", classification: "independent")
+    OrganisationLocation.create!(organisation: organisation, location: location)
+    organisation.update!(default_location: location)
+    assert_equal "AU", organisation.directory_country_code
+
+    organisation.update!(represented_country_code: "NZ")
+    assert_equal "NZ", organisation.directory_country_code
+  end
+
+  test "only independent organisations derive country from their default location" do
+    # An international body headquartered in Switzerland must not present as
+    # Swiss: the location is where the office is, not what the organisation is.
+    location = Location.create!(
+      name: "Lausanne HQ Beach", locality: "Lausanne", country_code: "CH",
+      verification_status: "verified", verified_at: Time.current,
+      geocoding_status: "manual", coordinate_source: "manual", source: "test"
+    )
+    organisation = Organisation.create!(
+      name: "Headquarter Club", slug: "headquarter-club",
+      organisation_type: "international_federation"
+    )
+    OrganisationLocation.create!(organisation: organisation, location: location)
+    organisation.update!(default_location: location)
+    assert_nil organisation.directory_country_code
+
+    organisation.update!(classification: "independent")
+    assert_equal "CH", organisation.directory_country_code
+  end
+
+  test "an organisation without any country signal stays valid and unspecified" do
+    organisation = Organisation.create!(name: "Nowhere Club", slug: "nowhere-club")
+
+    assert_nil organisation.directory_country_code
+    assert_equal "other", organisation.resolved_classification
+    assert organisation.valid?
+  end
 end

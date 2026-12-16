@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1043,15 +1043,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000000) do
     t.boolean "requires_approval", default: false, null: false
     t.bigint "default_location_id"
     t.string "website"
+    t.string "classification"
+    t.string "represented_country_code", limit: 2
     t.index "lower((name)::text)", name: "index_organisations_on_lower_name", unique: true
     t.index ["acronym"], name: "index_organisations_on_acronym"
+    t.index ["classification"], name: "index_organisations_on_classification"
     t.index ["created_by_account_id"], name: "index_organisations_on_created_by_account_id"
     t.index ["default_location_id"], name: "index_organisations_on_default_location_id"
     t.index ["organisation_type"], name: "index_organisations_on_organisation_type"
     t.index ["parent_organisation_id"], name: "index_organisations_on_parent_organisation_id"
+    t.index ["represented_country_code"], name: "index_organisations_on_represented_country_code"
     t.index ["slug"], name: "index_organisations_on_slug", unique: true
     t.index ["status"], name: "index_organisations_on_status"
     t.index ["website"], name: "index_organisations_on_website"
+    t.check_constraint "classification IS NULL OR (classification::text = ANY (ARRAY['official'::character varying, 'independent'::character varying, 'other'::character varying]::text[]))", name: "organisations_classification"
+    t.check_constraint "represented_country_code IS NULL OR represented_country_code::text ~ '^([A-Z]){2}$'::text", name: "organisations_represented_country_code_iso_alpha_2"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text])", name: "organisations_status"
   end
 

@@ -40,6 +40,24 @@ class Organisation < ApplicationRecord
     other
   ].freeze
 
+  # Directory classification (issue #288, Plan 1). Three buckets the Organisation
+  # Directory sorts records into, plus nil meaning "not classified yet":
+  #
+  #   official    - part of the recorded genuine hierarchy. A record under a
+  #                 parent is official by that fact; a federation root is
+  #                 official by its type (see the migration's mapping).
+  #   independent - a club/community with no formal parent. The directory groups
+  #                 these under *virtual* country nodes; the grouping is a
+  #                 frontend concern and never a database record.
+  #   other       - explicitly "does not fit either". nil (unclassified) presents
+  #                 in the same bucket but is never written back as "other", so
+  #                 no ambiguous record is silently labelled (issue §3.3, §5).
+  #
+  # Classification is never inferred from geography: a club and a federation can
+  # share coordinates and still belong to different structures. The only
+  # affiliation the data itself asserts is a parent link.
+  CLASSIFICATIONS = %w[official independent other].freeze
+
   NAME_MAX_LENGTH = 120
   # Short enough to be a badge or a fallback tile. An acronym longer than this is
   # an abbreviation nobody uses.
@@ -120,6 +138,11 @@ class Organisation < ApplicationRecord
 
     "https://#{url}"
   }
+  # Same discipline as Location#country_code: an ISO 3166-1 alpha-2 code is
+  # stored upcased or not at all, so "au", "Au" and "AU" are one value. This is
+  # the country the organisation *represents*, not the one it happens to be
+  # headquartered in.
+  normalizes :represented_country_code, with: ->(value) { value.to_s.strip.upcase.presence }
 
   validates :name, presence: true,
                    length: { maximum: NAME_MAX_LENGTH },
@@ -141,6 +164,16 @@ class Organisation < ApplicationRecord
             },
             allow_blank: true
   validates :status, presence: true, inclusion: { in: STATUSES }
+  # Optional: nil is "not classified yet" and is a legal, renderable state (the
+  # directory shows it under Other). Only the three known buckets are storable.
+  validates :classification, inclusion: { in: CLASSIFICATIONS }, allow_nil: true
+  # Exactly two ASCII letters — an alpha-3 code ("AUS") or a digit ("1Z") is a
+  # mistake worth refusing rather than rendering. Normalisation above has already
+  # upcased, so this sees the stored shape.
+  validates :represented_country_code,
+            format: { with: /\A[A-Z]{2}\z/,
+                      message: "must be an ISO 3166-1 alpha-2 country code" },
+            allow_nil: true
   validate :default_location_is_associated
 
   # Join policy selected from /identity self-service: when true, a join request
@@ -189,6 +222,26 @@ class Organisation < ApplicationRecord
 
   def root?
     parent_organisation_id.nil?
+  end
+
+  # The bucket the directory renders this record in. nil means "not classified
+  # yet"; presenting it as "other" is a rendering decision and is deliberately
+  # not written back to the database (issue §5: never silently classify).
+  def resolved_classification
+    classification || "other"
+  end
+
+  # The country the directory groups and displays by, resolved once here so no
+  # client re-derives it (issue #288: do not duplicate classification logic).
+  #
+  # An explicit represented country always wins. Otherwise an *independent*
+  # organisation inherits its default location's country — the one derivation
+  # the issue allows. Every other shape has no country until one is set, which
+  # is what keeps an international body headquartered in Switzerland from
+  # presenting as Swiss.
+  def directory_country_code
+    represented_country_code.presence ||
+      (classification == "independent" ? default_location&.country_code : nil)
   end
 
   def archivable?

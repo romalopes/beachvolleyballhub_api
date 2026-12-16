@@ -380,6 +380,15 @@ location_data = [
     country_code: "AU",
     latitude: -34.975,
     longitude: 138.515,
+  },
+  {
+    name: "Victor Harbor",
+    location_type: "beach",
+    locality: "Victor Harbor",
+    administrative_area: "SA",
+    country_code: "AU",
+    latitude: -35.5511,
+    longitude: 138.6247,
     notes: "Adelaide beachside suburb, Glenelg SLSC regular tournaments.",
   },
   {

@@ -129,16 +129,18 @@ module Api
         # caller still gets a bounded page.
         #
         # The tree payload is lightweight: only the fields the directory row needs,
-        # plus `default_location.locality` for search. Associated records (members,
-        # groups) are counts only — never nested.
-        records, meta =
-          if params[:tree].present?
-            organisations = organisations.includes(:default_location)
-            all = organisations.to_a
-            [ all, { page: 1, per_page: all.size, total: all.size, total_pages: 1 } ]
-          else
-            paginate(organisations)
-          end
+        # plus the classification/country/locality the directory groups and searches
+        # by. Associated records (members, groups) are counts only — never nested.
+        if params[:tree].present?
+          organisations = organisations.includes(:default_location)
+          all = organisations.to_a
+          records = all
+          depths = directory_depths(all)
+          meta = { page: 1, per_page: all.size, total: all.size, total_pages: 1 }
+        else
+          records, meta = paginate(organisations)
+          depths = nil
+        end
         ids = records.map(&:id)
         # One pass of counts for the whole page. See `serialize` for why this is
         # computed here rather than per row.
@@ -158,7 +160,8 @@ module Api
 
         render json: {
           data: records.map do |row|
-            serialize(row, child_counts: child_counts, membership_counts: membership_counts, group_counts: group_counts, tree: params[:tree].present?)
+            serialize(row, child_counts: child_counts, membership_counts: membership_counts,
+                           group_counts: group_counts, tree: params[:tree].present?, depths: depths)
           end,
           meta: meta
         }
@@ -895,13 +898,14 @@ module Api
         }
       end
 
-      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, tree: false)
+      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, tree: false, depths: nil)
         if tree
           return tree_metadata(
             organisation,
             child_counts: child_counts,
             membership_counts: membership_counts,
-            group_counts: group_counts
+            group_counts: group_counts,
+            depths: depths
           )
         end
 
@@ -939,10 +943,17 @@ module Api
 
       # Lightweight serializer for the organisation tree directory. Returns only
       # the fields the directory row needs: identity, hierarchy position, counts,
-      # logo, status, permission flags, and default location locality for search.
-      # Excludes description, website, created_by_account, full default_location,
-      # timestamps and roster-authority flags that the tree does not render.
-      def tree_metadata(organisation, child_counts: nil, membership_counts: nil, group_counts: nil)
+      # logo, status, permission flags, and the classification/country the
+      # directory groups by (issue #288, Plan 1). Excludes description, website,
+      # created_by_account, full default_location, timestamps and roster-authority
+      # flags that the tree does not render.
+      #
+      # `locality` and `country_code` are top-level so the SPA can search and group
+      # without unwrapping an association; the previous nested-only
+      # `default_location: { locality }` shape made `org.locality` read as
+      # undefined in the client (issue #288 I4).
+      def tree_metadata(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, depths: nil)
+        location = organisation.default_location
         {
           id: organisation.id,
           name: organisation.name,
@@ -950,18 +961,44 @@ module Api
           acronym: organisation.acronym,
           parent_organisation_id: organisation.parent_organisation_id,
           organisation_type: organisation.organisation_type,
+          # Resolved bucket: nil (unclassified) presents as "other" without being
+          # written back — the database keeps the distinction the UI flattens.
+          classification: organisation.resolved_classification,
           status: organisation.status,
           status_label: organisation.status_label,
           logo_url: organisation.logo_url,
           logo_attached: organisation.logo_attached?,
           child_count: child_counts ? child_counts.fetch(organisation.id, 0) : organisation.child_organisations.count,
-          depth: organisation.depth,
+          depth: depths ? depths.fetch(organisation.id, 0) : organisation.depth,
           member_count: membership_counts ? membership_counts.fetch(organisation.id, 0) : organisation.member_count,
           group_count: group_counts ? group_counts.fetch(organisation.id, 0) : organisation.group_count,
-          default_location: organisation.default_location ? { locality: organisation.default_location.locality } : nil,
+          # Resolved server-side so Plan 2 never re-derives it: explicit represented
+          # country first, then the default location's country for independents.
+          country_code: organisation.directory_country_code,
+          locality: location&.locality,
           can_edit: organisation.can_edit_flag(editable_organisation_ids, editable_all?),
-          can_delete: organisation.deletable_with_counts?(child_counts, membership_counts),
+          can_delete: organisation.deletable_with_counts?(child_counts, membership_counts)
         }
+      end
+
+      # Depths for the whole directory in one pass instead of one recursive CTE
+      # per row: `Organisation#depth` walks ancestors in SQL, which at tree size
+      # meant a recursive query per organisation just to learn an integer the
+      # parent pointers already encode (issue #288 §7: no N+1). The whole
+      # hierarchy is already in memory here, so walk it in Ruby. A parent missing
+      # from the set — an archived root filtered out of an active-only tree —
+      # simply stops the walk; the row still renders rather than disappearing.
+      def directory_depths(records)
+        by_id = records.index_by(&:id)
+        records.to_h do |organisation|
+          depth = 0
+          cursor = organisation
+          while (parent_id = cursor.parent_organisation_id) && (parent = by_id[parent_id])
+            depth += 1
+            cursor = parent
+          end
+          [ organisation.id, depth ]
+        end
       end
 
       # The organisations whose roster the caller may run: a site admin runs every
@@ -1036,10 +1073,17 @@ module Api
       # `status` is writable so a client can archive or restore in one call, but
       # `created_by_account` is deliberately not: attribution is set server-side
       # and is not the caller's to choose.
+      #
+      # `classification` and `represented_country_code` (issue #288) ride the same
+      # list; `updatable_organisation_params` narrows who may change them, because
+      # both are claims about structure rather than about this record's own text.
       def organisation_params
         params.require(:organisation).permit(
           :name, :slug, :description, :acronym, :organisation_type, :status, :parent_organisation_id,
           :default_location_id, :website,
+          # Directory classification and represented country (issue #288): where the
+          # record appears in the shared directory and which country group claims it.
+          :classification, :represented_country_code,
           # The join policy: who a self-service `join` writes for this club. Editing
           # it rides the same gate as editing the record — the club's own officers —
           # rather than admin-only, because "how people join us" is the club's business.
@@ -1058,6 +1102,13 @@ module Api
       def updatable_organisation_params
         permitted = organisation_params
         permitted.delete(:parent_organisation_id) unless Current.user&.admin?
+        # Classification decides where the record appears in the shared directory,
+        # and the represented country decides which country group claims it. Both
+        # are claims made *to every other club* about structure, so like
+        # re-parenting they stay admin-only rather than riding along with record
+        # edits (issue #288: classification rules live in one place).
+        permitted.delete(:classification) unless Current.user&.admin?
+        permitted.delete(:represented_country_code) unless Current.user&.admin?
         permitted
       end
 

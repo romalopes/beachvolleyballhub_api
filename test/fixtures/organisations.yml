@@ -16,6 +16,7 @@ fivb:
   name: FIVB
   slug: fivb
   organisation_type: international_federation
+  classification: official
   description: The world governing body for beach volleyball.
   status: active
   created_by_account: two
@@ -24,6 +25,7 @@ one:
   name: Beach Volleyball Hub
   slug: beach-volleyball-hub
   organisation_type: national_federation
+  classification: official
   status: active
   created_by_account: two
 
@@ -31,6 +33,7 @@ volleyball_australia:
   name: Volleyball Australia
   slug: volleyball-australia
   organisation_type: national_federation
+  classification: official
   parent_organisation: fivb
   status: active
   created_by_account: two
@@ -39,6 +42,7 @@ volleyball_nsw:
   name: Volleyball NSW
   slug: volleyball-nsw
   organisation_type: state_federation
+  classification: official
   parent_organisation: volleyball_australia
   status: active
   created_by_account: two
@@ -47,6 +51,7 @@ sydney_club:
   name: Sydney Beach Volleyball Club
   slug: sydney-beach-volleyball-club
   organisation_type: club
+  classification: official
   parent_organisation: volleyball_nsw
   status: active
   created_by_account: two
@@ -55,6 +60,7 @@ sydney_academy:
   name: Sydney Beach Academy
   slug: sydney-beach-academy
   organisation_type: academy
+  classification: official
   parent_organisation: sydney_club
   status: active
   created_by_account: two
@@ -63,20 +69,25 @@ northern_club:
   name: Northern Beaches Volleyball Club
   slug: northern-beaches-volleyball-club
   organisation_type: club
+  classification: official
   parent_organisation: volleyball_nsw
   status: active
   created_by_account: two
 
 # An independent root: a club with no parent, and a different tree entirely.
+# Classified `independent` explicitly — a human decision, which is exactly what
+# the migration's backfill refuses to make on the data's behalf.
 maroubra_club:
   name: Maroubra Beach Volleyball Club
   slug: maroubra-beach-volleyball-club
   organisation_type: club
+  classification: independent
   status: active
   created_by_account: two
 
 # Retired, but kept: it is history and must not be deleted out from under
-# whatever referenced it.
+# whatever referenced it. Classification stays nil — unclassified is a legal,
+# renderable state, and this fixture pins it.
 retired_association:
   name: Retired Surfing Association
   slug: retired-surfing-association
