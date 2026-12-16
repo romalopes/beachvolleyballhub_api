@@ -95,7 +95,7 @@ org_data = [
     parent_name: "Volleyball NSW",
   },
   {
-    name: "Beachvolleyball.com (Maroubra)",
+    name: "Beachvolleyball.com.au (Maroubra)",
     acronym: "BVC-MB",
     classification: "independent",
     organisation_type: "club",
@@ -292,6 +292,24 @@ org_data = [
     description: "Dedicated beach volleyball - Social competitions, junior and adult development, training and tournaments. Re-established in 2020.",
     website: "quicksand.org.au",
     location_name: "Glenelg",
+  },
+  {
+    name: "Volleyball Tasmania",
+    acronym: "VTA",
+    classification: "official",
+    organisation_type: "state_federation",
+    description: "The state body for Tasmania, governing beach volleyball across the state.",
+    website: "https://www.volleyballtasmania.com.au/",
+    parent_name: "Volleyball Australia"
+  },
+  {
+    name: "Volleyball Tasmania",
+    acronym: "VTA",
+    classification: "official",
+    organisation_type: "state_federation",
+    description: "The state body for Tasmania, governing beach volleyball across the state.",
+    website: "https://www.volleyballtasmania.com.au/",
+    parent_name: "Volleyball Australia"
   },
 ].freeze
 
