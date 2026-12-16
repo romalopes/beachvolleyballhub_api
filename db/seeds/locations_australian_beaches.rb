@@ -9,8 +9,8 @@ location_data = [
     locality: "Coogee",
     administrative_area: "NSW",
     country_code: "AU",
-    latitude: -33.9223,
-    longitude: 151.253,
+    latitude: -33.91899,
+    longitude: 151.25860,
     notes: "Popular ocean beach in Sydney's eastern suburbs, home of CBVA.",
   },
   {

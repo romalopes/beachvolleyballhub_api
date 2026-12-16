@@ -41,7 +41,6 @@ org_data = [
     name: "Volleyball Australia",
     acronym: "VA",
     classification: "official",
-    represented_country_code: "AU",
     organisation_type: "state_federation",
     description: "The national governing body for volleyball in Australia, organiser of the Australian Beach Volleyball Tour (ABVT).",
     website: "https://volleyball.org.au",
@@ -96,13 +95,13 @@ org_data = [
     parent_name: "Volleyball NSW",
   },
   {
-    name: "BeachVolleyball.com (Maroubra)",
+    name: "Beachvolleyball.com (Maroubra)",
     acronym: "BVC-MB",
     classification: "independent",
     organisation_type: "club",
     description: "Commercial beach volleyball operation at Maroubra Beach.",
     location_name: "Maroubra Beach",
-    website: "https://beachvolleyball.org.au",
+    website: "https://beachvolleyball.com.au",
   },
   {
     name: "BeachVolleyball.com (Manly)",
@@ -111,7 +110,7 @@ org_data = [
     organisation_type: "club",
     description: "Commercial beach volleyball operation at Manly Beach.",
     location_name: "Manly Beach",
-    website: "https://beachvolleyball.org.au",
+    website: "https://beachvolleyball.com.au",
   },
   {
     name: "Brighton Beach Volleyball Association",
@@ -300,11 +299,13 @@ organisations = {}
 org_data.each do |attrs|
   loc_name = attrs.delete(:location_name)
   parent_name = attrs.delete(:parent_name)
+  attrs[:represented_country_code] = "AU" if attrs[:acronym] != "FIVB"
   org = Organisation.find_or_create_by!(name: attrs[:name]) do |o|
     o.acronym = attrs[:acronym]
     o.organisation_type = attrs[:organisation_type]
     o.description = attrs[:description]
     o.classification = attrs[:classification]
+    o.represented_country_code = attrs[:represented_country_code]
     o.status = "active"
     o.website = attrs[:website]
   end
@@ -313,6 +314,7 @@ org_data.each do |attrs|
     organisation_type: attrs[:organisation_type],
     description: attrs[:description],
     classification: attrs[:classification],
+    represented_country_code: attrs[:represented_country_code],
     website: attrs[:website],
   )
   organisations[attrs[:name]] = { org: org, parent_name: parent_name, location_name: loc_name }

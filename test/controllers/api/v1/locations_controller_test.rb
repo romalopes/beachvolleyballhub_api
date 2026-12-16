@@ -69,6 +69,37 @@ class Api::V1::LocationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "coogee-beach", response.parsed_body.dig("location", "slug")
   end
 
+  test "location detail includes organisations linked through organisation_locations" do
+    club = organisations(:sydney_club)
+    club.organisation_locations.create!(location: @verified)
+    archived = Organisation.create!(name: "Archived Linked Club", status: "archived")
+    archived.organisation_locations.create!(location: @verified)
+    sign_in_as(@player)
+
+    get api_v1_location_path(@verified)
+
+    assert_response :success
+    rows = response.parsed_body.dig("location").fetch("organisations")
+    # Archived organisations are left out of the directory list; the active one stays.
+    assert_equal [ club.id ], rows.map { |row| row.fetch("id") }
+    assert_equal club.name, rows.first.fetch("name")
+    assert_equal club.slug, rows.first.fetch("slug")
+    assert_nil rows.first.fetch("acronym")
+  end
+
+  test "location detail flags organisations that use the venue as their default" do
+    club = organisations(:sydney_club)
+    club.organisation_locations.create!(location: @verified)
+    club.update!(default_location: @verified)
+    sign_in_as(@player)
+
+    get api_v1_location_path(@verified)
+
+    assert_response :success
+    defaults = response.parsed_body.dig("location").fetch("default_organisations")
+    assert_equal [ club.id ], defaults.map { |row| row.fetch("id") }
+  end
+
   test "authenticated users can propose but cannot set coordinates" do
     sign_in_as(@player)
 

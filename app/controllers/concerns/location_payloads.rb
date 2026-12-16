@@ -13,6 +13,26 @@ module LocationPayloads
         { id: row.id, name: row.name, source: row.source }
       end,
       courts: location.courts.ordered.map(&:summary),
+      organisations: location.organisations.active.ordered.map do |org|
+        {
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          acronym: org.acronym,
+          organisation_type: org.organisation_type,
+          status: org.status
+        }
+      end,
+      default_organisations: location.default_organisations.active.ordered.map do |org|
+        {
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          acronym: org.acronym,
+          organisation_type: org.organisation_type,
+          status: org.status
+        }
+      end,
       source: location.source,
       source_reference: location.source_reference,
       proposed_by_account_id: location.proposed_by_account_id,
