@@ -165,7 +165,7 @@ org_data = [
     classification: "official",
     organisation_type: "state_federation",
     description: "The state body for Victoria, governing beach volleyball across the state.",
-    website: "https://volleyballvictoria.org.au/",
+    website: "https://www.volleyballvictoria.org.au",
     parent_name: "Volleyball Australia"
   },
   {
@@ -213,6 +213,15 @@ org_data = [
     organisation_type: "state_federation",
     description: "The state body for South Australia, governing beach volleyball across the state.",
     website: "https://www.volleyballsa.com.au/",
+    parent_name: "Volleyball Australia"
+  },
+  {
+    name: "Volleyball Tasmania",
+    acronym: "VTA",
+    classification: "official",
+    organisation_type: "state_federation",
+    description: "The state body for Tasmania, governing beach volleyball across the state.",
+    website: "https://www.volleyballtasmania.com.au/",
     parent_name: "Volleyball Australia"
   },
   {
