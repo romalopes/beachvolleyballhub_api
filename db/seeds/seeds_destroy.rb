@@ -2,22 +2,30 @@
 # Run with:
 #   bin/rails runner db/seeds/seeds_destroy.rb
 #
-# Foreign-key checks are disabled only for the duration of this operation so
-# that tables can be cleared regardless of their dependency order.
+# A single TRUNCATE statement clears every table in one go, so foreign keys —
+# including RESTRICT ones such as coach_profiles → accounts — cannot block the
+# wipe, and the wipe needs no superuser privileges (unlike the
+# DISABLE TRIGGER ALL approach Rails' disable_referential_integrity uses).
+# RESTART IDENTITY resets sequences for the seeds that follow.
 
 connection = ActiveRecord::Base.connection
 Rails.application.eager_load!
-models = ApplicationRecord.descendants
-deleted_records = 0
 
-connection.disable_referential_integrity do
-  models.reverse_each do |model|
-    next if model.abstract_class?
-    next unless model.table_exists?
+tables = ApplicationRecord.descendants
+                           .reject(&:abstract_class?)
+                           .select(&:table_exists?)
+                           .map(&:table_name)
+                           .uniq
 
-    puts "Destroying records from #{model.table_name}..."
-    deleted_records += model.delete_all
-  end
+deleted_records = tables.sum do |table|
+  connection.select_value(
+    "SELECT COUNT(*) FROM #{connection.quote_table_name(table)}"
+  ).to_i
 end
 
-puts "Destroyed #{deleted_records} records from #{models.count(&:table_exists?)} application tables."
+puts "Truncating #{tables.size} application tables..."
+connection.execute(
+  "TRUNCATE TABLE #{tables.map { |t| connection.quote_table_name(t) }.join(', ')} RESTART IDENTITY CASCADE"
+)
+
+puts "Destroyed #{deleted_records} records from #{tables.size} application tables."

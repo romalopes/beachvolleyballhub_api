@@ -153,9 +153,41 @@ get_database_name() {
   echo "$url" | sed -E 's#.*/([^/?]+)(\?.*)?$#\1#'
 }
 
+url_host() {
+  printf '%s\n' "$1" | sed -En 's#^[a-z]+://[^@]*@([^/?[:space:]]+).*#\1#p'
+}
+
 is_production_database() {
   local db_name="$1"
   [[ "$db_name" =~ prod|production ]]
+}
+
+# The name guard above only catches databases literally named prod/production.
+# Provider endpoints may host a production database under any name ("neondb"),
+# so also collect hosts that the .env files label as production.
+labeled_production_hosts() {
+  local env_file
+  for env_file in "$API_DIR/.env.production" "$API_DIR/.env" "$API_DIR/.env.development"; do
+    [ -f "$env_file" ] || continue
+    # Variables whose NAME contains PROD (e.g. DATABASE_URL_PROD_neon)…
+    sed -En 's|^[[:space:]]*(export[[:space:]]+)?DATABASE_URL[A-Za-z_]*PROD[A-Za-z_]*[[:space:]]*=[[:space:]]*(postgres(ql)?://[^[:space:]]+).*$|\2|p' "$env_file"
+    # …plus DATABASE_URL itself inside .env.production.
+    if [ "$env_file" = "$API_DIR/.env.production" ]; then
+      sed -En 's|^[[:space:]]*(export[[:space:]]+)?DATABASE_URL[[:space:]]*=[[:space:]]*(postgres(ql)?://[^[:space:]]+).*$|\2|p' "$env_file"
+    fi
+  done | while IFS= read -r value; do url_host "$value"; done
+}
+
+guard_against_labeled_production_target() {
+  local target_url="$1" target_host
+  target_host=$(url_host "$target_url")
+  [ -n "$target_host" ] || return 0
+  if printf '%s\n' "$(labeled_production_hosts)" | grep -Fxq -- "$target_host"; then
+    if [ "${ALLOW_PROD_TARGET:-0}" != "1" ]; then
+      die "SAFETY: Target host '$target_host' is labeled production in the project .env files. Set ALLOW_PROD_TARGET=1 to restore there anyway."
+    fi
+    log_warn "ALLOW_PROD_TARGET=1: restoring onto the production-labeled host '$target_host' by explicit override."
+  fi
 }
 
 # ============================================================================
@@ -274,6 +306,7 @@ copy_database() {
   validate_database_url "$target_url"
   [ "$source_url" != "$target_url" ] || die "Source and destination URLs are identical"
   is_production_database "$(get_database_name "$target_url")" && die "SAFETY: Target database appears to be production. Aborting."
+  guard_against_labeled_production_target "$target_url"
   check_restore_server_version "$target_url"
   recipient=$(get_config_value BACKUP_ENCRYPTION_RECIPIENT)
   identity=$(get_config_value BACKUP_ENCRYPTION_IDENTITY)
@@ -304,6 +337,7 @@ restore_r2_to_local() {
   target_url=$(get_database_url local)
   validate_database_url "$target_url"
   is_production_database "$(get_database_name "$target_url")" && die "SAFETY: Target database appears to be production. Aborting."
+  guard_against_labeled_production_target "$target_url"
   check_restore_server_version "$target_url"
   [ -n "$(get_config_value BACKUP_ENCRYPTION_IDENTITY)" ] || die "BACKUP_ENCRYPTION_IDENTITY is required to restore the encrypted R2 backup"
   mkdir -p "$output_dir"
@@ -340,11 +374,48 @@ reset_public_schema() {
   local target_url="$1"
   log_warn "Dropping and recreating schema public on the target to avoid FK drop-ordering failures."
   log_warn "This deletes ALL objects in public (tables, FKs such as wines->producers, views, functions in that schema)."
+  # Everything is schema-qualified on purpose: some providers (Neon) hand out
+  # sessions with an empty search_path, and an unqualified "CREATE EXTENSION"
+  # then fails with "no schema has been selected to create in". A connection
+  # option cannot fix that either — Neon's pooler rejects `options=search_path`
+  # — so persist a sane role/database default for the separate pg_restore
+  # session (and any later Rails connection) instead.
+  #
+  # The value MUST be written as a bare identifier list ("$user", public):
+  # passing it as a single-quoted string ('"$user", public') makes Postgres
+  # treat it as one list item and re-serialize it with doubled quotes,
+  # storing a garbage search_path.
   psql -X -v ON_ERROR_STOP=1 --dbname="$target_url" <<'RESET_SQL'
-DROP SCHEMA public CASCADE;
+DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
+GRANT ALL ON SCHEMA public TO current_user;
+SELECT format('ALTER ROLE %I IN DATABASE %I SET search_path TO "$user", public',
+              session_user, current_database()) \gexec
+-- Recycle every other backend of this role: poolers (Neon PgBouncer) reuse
+-- server processes across clients without re-applying role/database defaults,
+-- so backends started before the ALTER keep serving an empty search_path.
+SELECT count(pg_terminate_backend(pid))
+FROM pg_stat_activity
+WHERE datname = current_database()
+  AND usename = session_user
+  AND pid <> pg_backend_pid();
 RESET_SQL
-  psql -X -v ON_ERROR_STOP=1 --dbname="$target_url" -c 'CREATE EXTENSION IF NOT EXISTS "pg_trgm";'
+  psql -X -v ON_ERROR_STOP=1 --dbname="$target_url" -c 'CREATE EXTENSION IF NOT EXISTS "pg_trgm" WITH SCHEMA public;'
+}
+
+# Snapshot whatever the target currently holds so a wrong-target restore can be
+# rolled back from the output directory instead of being silently unrecoverable.
+snapshot_target_before_restore() {
+  local target_url="$1" snapshot_dir="$2"
+  local table_count timestamp snapshot_file
+  table_count=$(psql -X "$target_url" -Atc "SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind IN ('r','p','f') AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname !~ '^pg_toast';") || table_count=0
+  [ "${table_count:-0}" -gt 0 ] || { log_info "Target has no user tables; skipping pre-restore snapshot."; return 0; }
+  timestamp=$(date -u +"%Y%m%dT%H%M%SZ")
+  snapshot_file="$snapshot_dir/target_pre_restore_${timestamp}.dump"
+  log_info "Snapshotting target before overwrite: $snapshot_file"
+  pg_dump --no-owner --no-acl --format=custom --dbname="$target_url" --file="$snapshot_file"
+  sha256sum "$snapshot_file" | awk '{print $1}' > "$snapshot_file.sha256"
+  log_success "Pre-restore target snapshot saved ($table_count tables)"
 }
 
 restore_database() {
@@ -372,6 +443,7 @@ restore_database() {
   if is_production_database "$target_db_name"; then
     die "SAFETY: Target database '$target_db_name' appears to be production. Aborting."
   fi
+  guard_against_labeled_production_target "$target_url"
 
   check_restore_server_version "$target_url"
   log_info "Target database: $target_db_name"
@@ -418,6 +490,11 @@ restore_database() {
     log_warn "No checksum file found. Skipping verification."
   fi
 
+  # NOTE: do NOT set PGOPTIONS here — Neon's pooler rejects the
+  # `options=-csearch_path=...` startup parameter. reset_public_schema
+  # persists a sane search_path on the target role/database instead, which
+  # covers the psql steps and the separate pg_restore session alike.
+  snapshot_target_before_restore "$target_url" "$(dirname "$backup_file")"
   reset_public_schema "$target_url"
 
   log_info "Restoring database (this may take a while)..."
@@ -662,6 +739,7 @@ CONFIGURATION (.env.development; exported values take precedence):
   SUPA_DATABASE_URL              Destination for restore_local_to_supabase
   BACKUP_LOCAL_SECOND_DATABASE_URL      Destination for restore_local_to_local
   BACKUP_NEON_SECOND_DATABASE_URL       Destination for restore_neondb_to_neondb
+  ALLOW_PROD_TARGET=1                   Override the production-labeled host guard
   BACKUP_SUPABASE_DATABASE_URL          Supabase database URL (exported or in .env.development)
   PG_CLIENT_MAJOR                PostgreSQL client major version (default: 18)
 
