@@ -156,6 +156,13 @@ drills_data = [
   { title: "Environmental Serving", setup_instructions: "Practice serving with attention to wind and sun conditions. Adjust position and technique based on environmental factors for optimal results.", ideal_num_players: 1, min_players: 1, max_players: 1, training_stage: "warmup", difficulty_level: "intermediate", skill_titles: [ "Position of serve wind/sun" ] }
 ]
 
+# Visual definitions for the first three drills in the seed.
+%w[drill_1.json drill_2.json drill_3.json].each_with_index do |filename, index|
+  drills_data[index][:definition] = JSON.parse(
+    File.read(Rails.root.join("db/seeds", filename))
+  )
+end
+
 drills_data.each do |drill_data|
   skill_titles = drill_data.delete(:skill_titles)
   ideal = drill_data.delete(:ideal_num_players) || drill_data.delete(:player_count) || 4
@@ -177,6 +184,13 @@ drills_data.each do |drill_data|
     # `draft`/`shared` and stay out of public queries until published.)
     d.status = :published
     d.visibility = :shared
+    d.definition = drill_data[:definition] || {}
+  end
+
+  # Backfill the visual definition for drills seeded before definitions existed,
+  # without overwriting a definition that was already authored.
+  if drill_data[:definition].present? && drill.definition.blank?
+    drill.update!(definition: drill_data[:definition])
   end
 
   skill_titles.each do |skill_title|
