@@ -24,6 +24,9 @@ load Rails.root.join("db/seeds/video_categories_tags.rb")
 # Seed Analysis Packages (IDENTITY-265)
 load Rails.root.join("db/seeds/analysis_packages.rb")
 
+# Seed Assessment Definitions exported from the database
+load Rails.root.join("db/seeds/assessment_definitions.rb")
+
 # Subscription plans and feature catalogue (IDENTITY-116). Idempotent: see the
 # file for the rules on what a reseed will and will not overwrite.
 load Rails.root.join("db/seeds/subscriptions.rb")

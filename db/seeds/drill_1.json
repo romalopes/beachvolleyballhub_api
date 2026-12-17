@@ -1,0 +1,417 @@
+{
+  "side": {
+    "grid": {
+      "rows": 20,
+      "columns": 10
+    }
+  },
+  "view": {
+    "orientation": "top_down"
+  },
+  "balls": [
+    {
+      "id": "b1",
+      "type": "volleyball"
+    }
+  ],
+  "steps": [
+    {
+      "id": "step_1",
+      "balls": [
+        {
+          "id": "b1",
+          "active": true,
+          "location": {
+            "x": 5,
+            "y": 1,
+            "side": "side_1"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "action": {
+            "type": "serve",
+            "description": "Serve deep toward receiver."
+          },
+          "participant_id": "p1"
+        },
+        {
+          "action": {
+            "type": "receive",
+            "description": "P1 Receives"
+          },
+          "participant_id": "p1"
+        },
+        {
+          "action": {
+            "type": "pass",
+            "description": "P1 Passes"
+          },
+          "participant_id": "p1"
+        }
+      ],
+      "objects": [
+        {
+          "id": "O1",
+          "active": true,
+          "location": {
+            "x": 8,
+            "y": 4,
+            "side": "side_1"
+          }
+        }
+      ],
+      "annotations": [
+        {
+          "id": "text_1",
+          "bold": false,
+          "text": "Attack here",
+          "type": "text",
+          "align": "left",
+          "width": 0.28,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 6.3231,
+            "y": 11.4113,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        }
+      ],
+      "description": "Server starts behind the baseline and serves toward the receiving team.",
+      "participants": [
+        {
+          "id": "p1",
+          "active": true,
+          "location": {
+            "x": 5,
+            "y": 1,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "p2",
+          "active": true,
+          "location": {
+            "x": 3,
+            "y": 15,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "p3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 15,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "p4",
+          "active": false,
+          "location": {
+            "x": 5,
+            "y": 18,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 2,
+            "y": 9,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 5,
+            "y": 1,
+            "side": "side_1"
+          },
+          "ball_id": "b1",
+          "description": "Ball travels from server toward receiver."
+        }
+      ],
+      "object_movements": [
+        {
+          "to": {
+            "x": 8,
+            "y": 11,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 8,
+            "y": 4,
+            "side": "side_1"
+          },
+          "object_id": "O1"
+        }
+      ],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 7,
+            "y": 12,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 5,
+            "y": 1,
+            "side": "side_1"
+          },
+          "participant_id": "p1"
+        },
+        {
+          "to": {
+            "x": 2,
+            "y": 9,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 3,
+            "y": 15,
+            "side": "side_2"
+          },
+          "participant_id": "p2"
+        },
+        {
+          "to": {
+            "x": 7,
+            "y": 10,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 7,
+            "y": 15,
+            "side": "side_2"
+          },
+          "participant_id": "p3"
+        }
+      ]
+    },
+    {
+      "id": "step_2",
+      "balls": [
+        {
+          "id": "b1",
+          "active": true,
+          "location": {
+            "x": 2,
+            "y": 9,
+            "side": "side_2"
+          }
+        }
+      ],
+      "actions": [
+        {
+          "action": {
+            "type": "receive",
+            "description": "Receive with controlled platform toward setter."
+          },
+          "participant_id": "p2"
+        },
+        {
+          "action": {
+            "type": "set",
+            "description": "Move toward the ball and prepare to set."
+          },
+          "participant_id": "p3"
+        }
+      ],
+      "objects": [
+        {
+          "id": "O1",
+          "active": true,
+          "location": {
+            "x": 8,
+            "y": 11,
+            "side": "side_1"
+          }
+        }
+      ],
+      "description": "Receiver moves into position and passes toward the setter.",
+      "participants": [
+        {
+          "id": "p1",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 12,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "p2",
+          "active": true,
+          "location": {
+            "x": 2,
+            "y": 9,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "p3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 10,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "p4",
+          "active": true,
+          "location": {
+            "x": 4,
+            "y": 8,
+            "side": "side_1"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 7,
+            "y": 16,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 2,
+            "y": 9,
+            "side": "side_2"
+          },
+          "ball_id": "b1"
+        }
+      ],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 3,
+            "y": 15,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 2,
+            "y": 9,
+            "side": "side_2"
+          },
+          "participant_id": "p2"
+        },
+        {
+          "to": {
+            "x": 7,
+            "y": 15,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 7,
+            "y": 10,
+            "side": "side_2"
+          },
+          "participant_id": "p3"
+        },
+        {
+          "to": {
+            "x": 6,
+            "y": 17,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 4,
+            "y": 8,
+            "side": "side_1"
+          },
+          "participant_id": "p4"
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "balls": [
+        {
+          "id": "b1",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 16,
+            "side": "side_2"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "participants": [
+        {
+          "id": "p2",
+          "active": true,
+          "location": {
+            "x": 3,
+            "y": 15,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "p3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 15,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "p4",
+          "active": true,
+          "location": {
+            "x": 6,
+            "y": 17,
+            "side": "side_1"
+          }
+        }
+      ],
+      "ball_movements": [],
+      "object_movements": [],
+      "participant_movements": []
+    }
+  ],
+  "objects": [
+    {
+      "id": "O1",
+      "type": "cone"
+    },
+    {
+      "id": "O2",
+      "type": "bench"
+    }
+  ],
+  "version": 1,
+  "description": "Serve-and-attack drill: P1 tosses over the net, P2 passes, P3 sets, P2 hits hard-driven line. P1 crosses to block or peel.",
+  "participants": [
+    {
+      "id": "p1",
+      "role": "server",
+      "type": "player"
+    },
+    {
+      "id": "p2",
+      "role": "receiver",
+      "type": "player"
+    },
+    {
+      "id": "p3",
+      "role": "setter",
+      "type": "player"
+    },
+    {
+      "id": "p4",
+      "role": "defender",
+      "type": "player"
+    }
+  ]
+}

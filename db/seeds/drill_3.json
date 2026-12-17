@@ -1,0 +1,943 @@
+{
+  "side": {
+    "grid": {
+      "rows": 10,
+      "columns": 20
+    }
+  },
+  "balls": [
+    {
+      "id": "B1",
+      "type": "volleyball"
+    },
+    {
+      "id": "B2",
+      "type": "volleyball"
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "balls": [
+        {
+          "id": "B1",
+          "active": true,
+          "location": {
+            "x": 10,
+            "y": 1,
+            "side": "side_1"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "annotations": [
+        {
+          "id": "text_1",
+          "bold": false,
+          "text": "Blocker move to be in front of the passer\n",
+          "type": "text",
+          "align": "left",
+          "width": 0.44,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 8.1564,
+            "y": 6.879,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        },
+        {
+          "id": "text_2",
+          "bold": false,
+          "text": "Server moves to middle",
+          "type": "text",
+          "align": "left",
+          "width": 0.35,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 2.7564,
+            "y": 3.7682,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        }
+      ],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 10,
+            "y": 1,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 10,
+            "y": 9,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 5,
+            "y": 3,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 3,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 14,
+            "y": 4,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 10,
+            "y": 1,
+            "side": "side_1"
+          },
+          "ball_id": "B1"
+        }
+      ],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 10,
+            "y": 3,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 10,
+            "y": 1,
+            "side": "side_1"
+          },
+          "participant_id": "P1"
+        },
+        {
+          "to": {
+            "x": 13,
+            "y": 9,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 10,
+            "y": 9,
+            "side": "side_1"
+          },
+          "participant_id": "P2"
+        },
+        {
+          "to": {
+            "x": 8,
+            "y": 6,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 5,
+            "y": 3,
+            "side": "side_2"
+          },
+          "participant_id": "P3"
+        },
+        {
+          "to": {
+            "x": 14,
+            "y": 4,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 15,
+            "y": 3,
+            "side": "side_2"
+          },
+          "participant_id": "P4"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "balls": [
+        {
+          "id": "B1",
+          "active": true,
+          "location": {
+            "x": 14,
+            "y": 4,
+            "side": "side_2"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "annotations": [
+        {
+          "id": "text_1",
+          "bold": false,
+          "text": "Setter moves to set.",
+          "type": "text",
+          "align": "left",
+          "width": 0.28,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 3.1307,
+            "y": 7.9682,
+            "side": "side_2"
+          },
+          "font_size": 14,
+          "background": false
+        },
+        {
+          "id": "text_2",
+          "bold": false,
+          "text": "Blocker align with hitter.",
+          "type": "text",
+          "align": "left",
+          "width": 0.28,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 10.4319,
+            "y": 7.1124,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        },
+        {
+          "id": "text_3",
+          "bold": false,
+          "text": "Hitter positions with body pointed to the right corner.",
+          "type": "text",
+          "align": "left",
+          "width": 0.36,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 12.8877,
+            "y": 9.0533,
+            "side": "side_2"
+          },
+          "font_size": 12,
+          "background": false
+        },
+        {
+          "id": "text_4",
+          "bold": false,
+          "text": "Defender moves to defend the corner.",
+          "type": "text",
+          "align": "left",
+          "width": 0.46,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 4.0117,
+            "y": 4.3617,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        }
+      ],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 10,
+            "y": 3,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 13,
+            "y": 9,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 8,
+            "y": 6,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 14,
+            "y": 4,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 11,
+            "y": 8,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 14,
+            "y": 4,
+            "side": "side_2"
+          },
+          "ball_id": "B1"
+        }
+      ],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 10,
+            "y": 3,
+            "side": "side_1"
+          },
+          "participant_id": "P1"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 13,
+            "y": 9,
+            "side": "side_1"
+          },
+          "participant_id": "P2"
+        },
+        {
+          "to": {
+            "x": 11,
+            "y": 8,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 8,
+            "y": 6,
+            "side": "side_2"
+          },
+          "participant_id": "P3"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 14,
+            "y": 4,
+            "side": "side_2"
+          },
+          "participant_id": "P4"
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "balls": [
+        {
+          "id": "B1",
+          "active": true,
+          "location": {
+            "x": 11,
+            "y": 8,
+            "side": "side_2"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "annotations": [
+        {
+          "id": "text_1",
+          "bold": false,
+          "text": "Setter Sets, calls something and stay to defend the block or pulls back.",
+          "type": "text",
+          "align": "left",
+          "width": 0.28,
+          "border": false,
+          "height": 0.28,
+          "italic": false,
+          "location": {
+            "x": 8.3158,
+            "y": 5.6405,
+            "side": "side_2"
+          },
+          "font_size": 14,
+          "background": false
+        }
+      ],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 11,
+            "y": 8,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 15,
+            "y": 8,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 11,
+            "y": 8,
+            "side": "side_2"
+          },
+          "ball_id": "B1"
+        }
+      ],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 7,
+            "y": 5,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 11,
+            "y": 8,
+            "side": "side_2"
+          },
+          "participant_id": "P3"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 8,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          },
+          "participant_id": "P4"
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "balls": [
+        {
+          "id": "B1",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 8,
+            "side": "side_2"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "annotations": [
+        {
+          "id": "text_1",
+          "bold": false,
+          "text": "If spike is hard driven.  Stay on your position.",
+          "type": "text",
+          "align": "left",
+          "width": 0.28,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 4.5011,
+            "y": 4.8842,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        }
+      ],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 5,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 8,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 15,
+            "y": 8,
+            "side": "side_2"
+          },
+          "ball_id": "B1"
+        }
+      ],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 12,
+            "y": 7,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          },
+          "participant_id": "P2"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 4,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 15,
+            "y": 8,
+            "side": "side_2"
+          },
+          "participant_id": "P4"
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "balls": [
+        {
+          "id": "B1",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 12,
+            "y": 7,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 5,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 4,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 8,
+            "y": 4,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          },
+          "participant_id": "P1"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 12,
+            "y": 7,
+            "side": "side_1"
+          },
+          "participant_id": "P2"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 15,
+            "y": 4,
+            "side": "side_2"
+          },
+          "participant_id": "P4"
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "balls": [
+        {
+          "id": "B1",
+          "active": false,
+          "location": {
+            "x": 7,
+            "y": 4,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "B2",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "annotations": [
+        {
+          "id": "text_1",
+          "bold": false,
+          "text": "If high line, move to save",
+          "type": "text",
+          "align": "left",
+          "width": 0.28,
+          "border": false,
+          "height": 0.16,
+          "italic": false,
+          "location": {
+            "x": 5.7296,
+            "y": 5.1421,
+            "side": "side_1"
+          },
+          "font_size": 14,
+          "background": false
+        }
+      ],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 8,
+            "y": 4,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 5,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [
+        {
+          "to": {
+            "x": 16,
+            "y": 3,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          },
+          "ball_id": "B2"
+        }
+      ],
+      "object_movements": [],
+      "participant_movements": [
+        {
+          "to": {
+            "x": 16,
+            "y": 3,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 8,
+            "y": 4,
+            "side": "side_1"
+          },
+          "participant_id": "P1"
+        },
+        {
+          "to": {
+            "x": 11,
+            "y": 7,
+            "side": "side_1"
+          },
+          "from": {
+            "x": 15,
+            "y": 9,
+            "side": "side_1"
+          },
+          "participant_id": "P2"
+        },
+        {
+          "to": {
+            "x": 15,
+            "y": 5,
+            "side": "side_2"
+          },
+          "from": {
+            "x": 15,
+            "y": 7,
+            "side": "side_2"
+          },
+          "participant_id": "P4"
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "balls": [
+        {
+          "id": "B1",
+          "active": true,
+          "location": {
+            "x": 16,
+            "y": 3,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "B2",
+          "active": true,
+          "location": {
+            "x": 16,
+            "y": 3,
+            "side": "side_1"
+          }
+        }
+      ],
+      "actions": [],
+      "objects": [],
+      "participants": [
+        {
+          "id": "P1",
+          "active": true,
+          "location": {
+            "x": 16,
+            "y": 3,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P2",
+          "active": true,
+          "location": {
+            "x": 11,
+            "y": 7,
+            "side": "side_1"
+          }
+        },
+        {
+          "id": "P3",
+          "active": true,
+          "location": {
+            "x": 7,
+            "y": 5,
+            "side": "side_2"
+          }
+        },
+        {
+          "id": "P4",
+          "active": true,
+          "location": {
+            "x": 15,
+            "y": 5,
+            "side": "side_2"
+          }
+        }
+      ],
+      "ball_movements": [],
+      "object_movements": [],
+      "participant_movements": []
+    }
+  ],
+  "objects": [],
+  "version": 1,
+  "participants": [
+    {
+      "id": "P1",
+      "role": "server/defender",
+      "type": "player"
+    },
+    {
+      "id": "P2",
+      "role": "Blocker",
+      "type": "player"
+    },
+    {
+      "id": "P3",
+      "role": "Passer 1",
+      "type": "player"
+    },
+    {
+      "id": "P4",
+      "role": "Passer 2",
+      "type": "player"
+    }
+  ]
+}

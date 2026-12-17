@@ -91,7 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.string "languages"
     t.integer "years_experience", default: 0
     t.string "website"
-    t.string "profile_visibility", default: "public", null: false
+    t.string "profile_visibility", default: "private", null: false
     t.jsonb "section_visibility", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -564,8 +564,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.index ["billable_type", "billable_id", "created_at"], name: "index_billing_checkout_sessions_on_owner_and_time"
     t.index ["stripe_checkout_session_id"], name: "index_billing_checkout_sessions_on_stripe_checkout_session_id", unique: true
     t.index ["subscription_id"], name: "index_billing_checkout_sessions_on_subscription_id"
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "billing_checkout_sessions_billable_type"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'completed'::character varying, 'expired'::character varying, 'canceled'::character varying]::text[])", name: "billing_checkout_sessions_status"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "billing_checkout_sessions_billable_type"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'completed'::character varying::text, 'expired'::character varying::text, 'canceled'::character varying::text])", name: "billing_checkout_sessions_status"
   end
 
   create_table "billing_customers", force: :cascade do |t|
@@ -577,7 +577,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.datetime "updated_at", null: false
     t.index ["billable_type", "billable_id"], name: "index_billing_customers_on_owner", unique: true
     t.index ["stripe_customer_id"], name: "index_billing_customers_on_stripe_customer_id", unique: true
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "billing_customers_billable_type"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "billing_customers_billable_type"
   end
 
   create_table "billing_events", force: :cascade do |t|
@@ -596,7 +596,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.index ["event_type", "created_at"], name: "index_billing_events_on_event_type_and_created_at"
     t.index ["status"], name: "index_billing_events_on_status"
     t.index ["stripe_event_id"], name: "index_billing_events_on_stripe_event_id", unique: true
-    t.check_constraint "status::text = ANY (ARRAY['received'::character varying, 'processed'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "billing_events_status"
+    t.check_constraint "status::text = ANY (ARRAY['received'::character varying::text, 'processed'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "billing_events_status"
   end
 
   create_table "billing_subscriptions", force: :cascade do |t|
@@ -626,8 +626,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.index ["status"], name: "index_billing_subscriptions_on_status"
     t.index ["stripe_subscription_id"], name: "index_billing_subscriptions_on_stripe_subscription_id", unique: true
     t.index ["subscription_id"], name: "index_billing_subscriptions_on_subscription_id"
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "billing_subscriptions_billable_type"
-    t.check_constraint "status::text = ANY (ARRAY['incomplete'::character varying, 'incomplete_expired'::character varying, 'trialing'::character varying, 'active'::character varying, 'past_due'::character varying, 'canceled'::character varying, 'unpaid'::character varying, 'paused'::character varying]::text[])", name: "billing_subscriptions_status"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "billing_subscriptions_billable_type"
+    t.check_constraint "status::text = ANY (ARRAY['incomplete'::character varying::text, 'incomplete_expired'::character varying::text, 'trialing'::character varying::text, 'active'::character varying::text, 'past_due'::character varying::text, 'canceled'::character varying::text, 'unpaid'::character varying::text, 'paused'::character varying::text])", name: "billing_subscriptions_status"
   end
 
   create_table "claim_invitations", force: :cascade do |t|
@@ -714,7 +714,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.index ["created_at"], name: "index_contact_messages_on_created_at"
     t.index ["status", "archived_at"], name: "index_contact_messages_on_status_and_archived_at"
     t.index ["status", "created_at"], name: "index_contact_messages_on_status_and_created_at"
-    t.check_constraint "status::text = ANY (ARRAY['unread'::character varying, 'read'::character varying, 'archived'::character varying]::text[])", name: "contact_messages_status"
+    t.check_constraint "status::text = ANY (ARRAY['unread'::character varying::text, 'read'::character varying::text, 'archived'::character varying::text])", name: "contact_messages_status"
   end
 
   create_table "courts", force: :cascade do |t|
@@ -1316,7 +1316,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.datetime "updated_at", null: false
     t.index ["billable_type", "billable_id", "created_at"], name: "index_subscription_histories_on_owner_and_time"
     t.index ["subscription_id"], name: "index_subscription_histories_on_subscription_id"
-    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying, 'Organisation'::character varying]::text[])", name: "subscription_histories_billable_type"
+    t.check_constraint "billable_type::text = ANY (ARRAY['Account'::character varying::text, 'Organisation'::character varying::text])", name: "subscription_histories_billable_type"
   end
 
   create_table "subscription_subscription_features", force: :cascade do |t|
@@ -1355,7 +1355,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.check_constraint "char_length(currency::text) = 3", name: "subscriptions_currency_iso4217"
     t.check_constraint "history_limit IS NULL OR history_limit >= 0", name: "subscriptions_history_limit_non_negative"
     t.check_constraint "included_users IS NULL OR included_users >= 0", name: "subscriptions_included_users_non_negative"
-    t.check_constraint "owner_scope::text = ANY (ARRAY['personal'::character varying, 'organisation'::character varying, 'both'::character varying]::text[])", name: "subscriptions_owner_scope"
+    t.check_constraint "owner_scope::text = ANY (ARRAY['personal'::character varying::text, 'organisation'::character varying::text, 'both'::character varying::text])", name: "subscriptions_owner_scope"
     t.check_constraint "yearly_price_cents >= 0", name: "subscriptions_price_non_negative"
   end
 
