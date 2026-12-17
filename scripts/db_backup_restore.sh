@@ -497,6 +497,15 @@ restore_database() {
   snapshot_target_before_restore "$target_url" "$(dirname "$backup_file")"
   reset_public_schema "$target_url"
 
+  # The schema must be empty before the restore starts. If something is
+  # creating tables right now (e.g. a concurrent deploy running migrations or
+  # a schema load against the same database), pg_restore would fail halfway
+  # with "relation ... already exists" — refuse loudly instead.
+  lingering_tables=$(psql -X "$target_url" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';") || lingering_tables="unknown"
+  if [ "$lingering_tables" != "0" ]; then
+    die "Reset left $lingering_tables table(s) in public — another process is writing to the target (a deploy or migration may be running concurrently). Stop it and re-run this restore."
+  fi
+
   log_info "Restoring database (this may take a while)..."
   pg_restore --single-transaction --exit-on-error --no-owner --no-acl --dbname="$target_url" "$decrypted_dump"
   log_success "Database restored successfully!"
