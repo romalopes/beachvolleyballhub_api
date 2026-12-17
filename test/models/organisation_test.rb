@@ -329,6 +329,23 @@ class OrganisationTest < ActiveSupport::TestCase
     assert_includes organisation.errors[:logo].join, "5000px"
   end
 
+  test "a logo above the size limit is refused" do
+    organisation = Organisation.create!(name: "Heavy Logo")
+    attach_png(organisation)
+    organisation.logo.blob.update!(byte_size: Organisation::MAX_LOGO_SIZE + 1)
+
+    assert_not organisation.valid?
+    assert_includes organisation.errors[:logo].join, "must be smaller than 10 MB"
+  end
+
+  test "a logo at exactly the size limit is accepted" do
+    organisation = Organisation.create!(name: "Exact Logo")
+    attach_png(organisation)
+    organisation.logo.blob.update!(byte_size: Organisation::MAX_LOGO_SIZE)
+
+    assert_predicate organisation, :valid?
+  end
+
   test "metadata reports the logo state so a client need not infer it" do
     payload = Organisation.create!(name: "Payload").metadata
 

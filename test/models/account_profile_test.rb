@@ -89,4 +89,29 @@ class AccountProfileTest < ActiveSupport::TestCase
     assert_equal 1, dashboard[:player][:by_kind]["achievement"]
     assert_equal 1, dashboard[:totals][:total]
   end
+
+  # --- profile image limits ---------------------------------------------------
+
+  test "an avatar above the size limit is refused" do
+    @profile.avatar.attach(
+      io: Rails.root.join("test/fixtures/files/sample.png").open,
+      filename: "avatar.png",
+      content_type: "image/png"
+    )
+    @profile.avatar.blob.update!(byte_size: ProfilePhoto::MAX_IMAGE_SIZE + 1)
+
+    assert_not @profile.valid?
+    assert_includes @profile.errors[:avatar], "must be smaller than 10 MB"
+  end
+
+  test "a cover image at exactly the size limit is accepted" do
+    @profile.cover_image.attach(
+      io: Rails.root.join("test/fixtures/files/sample.png").open,
+      filename: "cover.png",
+      content_type: "image/png"
+    )
+    @profile.cover_image.blob.update!(byte_size: ProfilePhoto::MAX_IMAGE_SIZE)
+
+    assert @profile.valid?
+  end
 end
