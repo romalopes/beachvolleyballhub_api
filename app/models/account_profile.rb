@@ -134,10 +134,10 @@ class AccountProfile < ApplicationRecord
                      social_links: social_links)
     end
     if section_visible?(:player, viewer: viewer)
-      payload[:player_profiles] = role_profiles(:player).map { |profile| role_profile_json(profile) }
+      payload[:player_profiles] = role_profiles(:player).select(&:primary?).map { |profile| role_profile_json(profile) }
     end
     if section_visible?(:coach, viewer: viewer)
-      payload[:coach_profiles] = role_profiles(:coach).map { |profile| role_profile_json(profile) }
+      payload[:coach_profiles] = role_profiles(:coach).select(&:primary?).map { |profile| role_profile_json(profile) }
     end
     if section_visible?(:about, viewer: viewer) || section_visible?(:profile, viewer: viewer)
       payload[:locations] = public_locations
@@ -231,12 +231,29 @@ class AccountProfile < ApplicationRecord
   end
 
   def role_profile_json(profile)
-    {
+    base = {
       id: profile.id,
       slug: profile.slug,
       display_name: profile.display_name,
       is_primary: profile.respond_to?(:is_primary) ? profile.is_primary : nil
     }
+
+    case profile
+    when PlayerProfile
+      base.merge(
+        preferred_position: profile.preferred_position,
+        level: profile.level,
+        official_skill_level: profile.official_skill_level,
+        official_skill_level_score: profile.official_skill_level_score
+      )
+    when CoachProfile
+      base.merge(
+        coaching_level: profile.coaching_level,
+        qualifications: profile.qualifications
+      )
+    else
+      base
+    end
   end
 
   def section_visibility_valid_keys
