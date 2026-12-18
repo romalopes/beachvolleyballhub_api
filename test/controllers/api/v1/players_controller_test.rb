@@ -34,9 +34,9 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
     linked.update_columns(account_id: accounts(:one).id)
     sign_in_as(accounts(:one).user)
 
-    patch api_v1_player_path(linked), params: { player: { player_profile: { level: "advanced", email: "updated@example.com" } } }
+    patch api_v1_player_path(linked), params: { player: { player_profile: { self_reported_level: "AA", email: "updated@example.com" } } }
     assert_response :success
-    assert_equal "advanced", linked.reload.level
+    assert_equal "AA", linked.reload.self_reported_level
     assert_equal "updated@example.com", linked.reload.email
   end
 
@@ -45,7 +45,7 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
     linked.update_columns(account_id: accounts(:one).id)
     sign_in_as(accounts(:three).user)  # different account
 
-    patch api_v1_player_path(linked), params: { player: { player_profile: { level: "advanced" } } }
+    patch api_v1_player_path(linked), params: { player: { player_profile: { self_reported_level: "AA" } } }
     assert_response :forbidden  # authenticated but not authorized to update
   end
 
@@ -160,9 +160,9 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
     get api_v1_player_path(player)
     assert_response :success
     assert_equal player.id, JSON.parse(response.body).fetch("id")
-    patch api_v1_player_path(player), params: { player: { player_profile: { level: "advanced", email: "player@example.com" } } }
+    patch api_v1_player_path(player), params: { player: { player_profile: { self_reported_level: "AA", email: "player@example.com" } } }
     assert_response :success
-    assert_equal "advanced", player.reload.level
+    assert_equal "AA", player.reload.self_reported_level
     assert_equal "player@example.com", player.email
     assert_equal "player@example.com", JSON.parse(response.body).fetch("email")
   end
@@ -436,6 +436,6 @@ class Api::V1::PlayersControllerTest < ActionDispatch::IntegrationTest
   end
 
   def player_create_params
-    { player: { player_profile: { display_name: "Test User", email: "test.user@example.com", preferred_position: "setter" } } }
+    { player: { player_profile: { display_name: "Test User", email: "test.user@example.com", preferred_position: "any_side", preferred_function: "split" } } }
   end
 end

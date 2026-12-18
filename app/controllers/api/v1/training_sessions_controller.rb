@@ -353,7 +353,7 @@ module Api
             methods: %i[player_name account_connected],
             include: {
               player_profile: {
-                only: %i[id preferred_position level],
+                only: %i[id preferred_position preferred_function self_reported_level],
                 include: {
                   account: {
                     only: :id,

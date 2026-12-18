@@ -344,8 +344,9 @@ class Api::V1::AssessmentSessionsControllerTest < ActionDispatch::IntegrationTes
     # Create a new player profile not in the session
     new_player = PlayerProfile.create!(
       display_name: "Test New Player",
-      preferred_position: "blocker",
-      level: "intermediate",
+      preferred_position: "left",
+      preferred_function: "blocker",
+      self_reported_level: "BB",
       status: "active"
     )
 

@@ -1,14 +1,16 @@
 john_player:
   account: one
   display_name: John Smith
-  preferred_position: blocker
-  level: intermediate
+  preferred_position: right
+  preferred_function: blocker
+  self_reported_level: BB
   status: active
 
 pedro_player:
   display_name: Pedro Santos
-  preferred_position: setter
-  level: beginner
+  preferred_position: any_side
+  preferred_function: defender
+  self_reported_level: B
   status: active
 
 # Deliberately `private`, unlike the two above. §15 is only testable this way: a
@@ -16,7 +18,8 @@ pedro_player:
 # membership granted anything.
 private_club_player:
   display_name: Club Officer
-  preferred_position: outside
-  level: advanced
+  preferred_position: left
+  preferred_function: split
+  self_reported_level: AA
   status: active
   visibility: private

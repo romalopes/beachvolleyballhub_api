@@ -8,6 +8,29 @@ class PlayerProfile < ApplicationRecord
 
   STATUSES = %w[active archived].freeze
 
+  # Preferred court side. `any_side` covers players happy to play either.
+  PREFERRED_POSITIONS = %w[left right any_side].freeze
+  PREFERRED_POSITION_LABELS = {
+    "left" => "Left",
+    "right" => "Right",
+    "any_side" => "Any side",
+  }.freeze
+
+  # Preferred on-court function: defence, blocking, or a split role.
+  PREFERRED_FUNCTIONS = %w[defender full_time_defender blocker full_time_blocker split].freeze
+  PREFERRED_FUNCTION_LABELS = {
+    "defender" => "Defender",
+    "full_time_defender" => "Full time defender",
+    "blocker" => "Blocker",
+    "full_time_blocker" => "Full time blocker",
+    "split" => "Split",
+  }.freeze
+
+  # Self-reported skill level. Deliberately reuses the official letter scale
+  # (B..AAAA, see SkillLevelFromScore) so self-reported and official levels
+  # share one vocabulary.
+  SELF_REPORTED_LEVELS = SkillLevelCalculator::SkillLevelFromScore.all_levels.freeze
+
   # Visibility dimension (soft variant, same vocabulary as TrainingSession):
   #   * shared  — the normal case: every training manager sees the player in
   #     the catalogue;
@@ -72,6 +95,9 @@ class PlayerProfile < ApplicationRecord
 
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :visibility, presence: true, inclusion: { in: VISIBILITIES }
+  validates :preferred_position, inclusion: { in: PREFERRED_POSITIONS }, allow_nil: true
+  validates :preferred_function, inclusion: { in: PREFERRED_FUNCTIONS }, allow_nil: true
+  validates :self_reported_level, inclusion: { in: SELF_REPORTED_LEVELS }, allow_nil: true
   validates :official_skill_level, inclusion: { in: SkillLevelCalculator::SkillLevelFromScore.all_levels }, allow_nil: true
   validates :official_skill_level_score, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
   validates :official_skill_level_source_type, inclusion: { in: %w[AssessmentSession RankingConsolidation] }, allow_nil: true
@@ -251,7 +277,8 @@ class PlayerProfile < ApplicationRecord
       id: id,
       player_profile_id: player_profile_id,
       preferred_position: preferred_position,
-      level: level,
+      preferred_function: preferred_function,
+      self_reported_level: self_reported_level,
       status: status,
       visibility: visibility,
       created_by: created_by ? { id: created_by.id, name: created_by.name } : nil,

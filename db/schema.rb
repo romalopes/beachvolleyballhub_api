@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1104,7 +1104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000000) do
 
   create_table "player_profiles", force: :cascade do |t|
     t.string "preferred_position"
-    t.string "level"
+    t.string "self_reported_level"
     t.string "status", default: "active", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -1125,6 +1125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_000000) do
     t.bigint "official_skill_level_source_id"
     t.datetime "official_skill_level_calculated_at"
     t.boolean "is_primary", default: false, null: false
+    t.string "preferred_function"
     t.index ["account_id"], name: "index_player_profiles_on_account_id"
     t.index ["account_id"], name: "index_player_profiles_on_account_id_is_primary", unique: true, where: "(is_primary = true)"
     t.index ["created_by_account_id"], name: "index_player_profiles_on_created_by_account_id"

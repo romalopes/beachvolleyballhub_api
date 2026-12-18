@@ -242,7 +242,8 @@ class AccountProfile < ApplicationRecord
     when PlayerProfile
       base.merge(
         preferred_position: profile.preferred_position,
-        level: profile.level,
+        preferred_function: profile.preferred_function,
+        self_reported_level: profile.self_reported_level,
         official_skill_level: profile.official_skill_level,
         official_skill_level_score: profile.official_skill_level_score
       )
