@@ -90,7 +90,7 @@ class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
 
     permitted = source.permit(
       :display_name, :bio, :nationality, :languages, :years_experience,
-      :website, :profile_visibility, section_visibility: {}
+      :website, :profile_visibility, section_visibility: {}, social_links: {}
     )
     if permitted[:section_visibility].is_a?(ActionController::Parameters)
       permitted[:section_visibility] = permitted[:section_visibility].to_unsafe_h

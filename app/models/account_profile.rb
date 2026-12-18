@@ -17,6 +17,10 @@ class AccountProfile < ApplicationRecord
   SECTION_KEYS = %i[profile player coach dashboard photos videos about training].freeze
   SECTION_VISIBILITIES = %w[public private].freeze
 
+  # Social platforms supported on the public profile. Keys are used as the
+  # jsonb keys on `social_links` and as labels in the edit form.
+  SOCIAL_PLATFORMS = %w[instagram tiktok youtube facebook].freeze
+
   validates :profile_visibility, inclusion: { in: VISIBILITIES }
   validates :display_name, presence: true, if: -> { display_name.present? }
   validates :website, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]), allow_blank: true }, if: -> { website.present? }
@@ -24,6 +28,7 @@ class AccountProfile < ApplicationRecord
             numericality: { only_integer: true, greater_than_or_equal_to: 0 },
             allow_nil: true
   validate :section_visibility_valid_keys
+  validate :social_links_valid_urls
   validate :profile_images_are_valid
 
   # One-attached avatar (processed via ActiveStorage; libvips may be required for variants)
@@ -125,7 +130,8 @@ class AccountProfile < ApplicationRecord
 
     if section_visible?(:profile, viewer: viewer)
       payload.merge!(bio: bio, nationality: nationality, languages: languages,
-                     years_experience: years_experience, website: website)
+                     years_experience: years_experience, website: website,
+                     social_links: social_links)
     end
     if section_visible?(:player, viewer: viewer)
       payload[:player_profiles] = role_profiles(:player).map { |profile| role_profile_json(profile) }
@@ -242,6 +248,30 @@ class AccountProfile < ApplicationRecord
       errors.add(:section_visibility, "accepts only public or private; friends locations are not public-profile visible")
     end
   end
+
+  def social_links_valid_urls
+    return if social_links.blank?
+
+    social_links.each do |platform, url|
+      next if url.blank?
+
+      unless SOCIAL_PLATFORMS.include?(platform)
+        errors.add(:social_links, "#{platform} is not a supported platform")
+        next
+      end
+
+      begin
+        uri = URI.parse(url)
+        unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
+          errors.add(:social_links, "#{platform} must be a valid http/https URL")
+        end
+      rescue URI::InvalidURIError
+        errors.add(:social_links, "#{platform} must be a valid URL")
+      end
+    end
+  end
+
+  private
 
   def profile_images_are_valid
     { avatar: avatar, cover_image: cover_image }.each do |name, attachment|
