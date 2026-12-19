@@ -9,3 +9,5 @@ class Api::V1::CountriesControllerTest < ActionDispatch::IntegrationTest
     assert json["countries"].is_a?(Array)
   end
 end
+
+

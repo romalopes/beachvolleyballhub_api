@@ -1,9 +1,4 @@
 Rails.application.routes.draw do
-  namespace :api do
-    namespace :v1 do
-      get "countries", to: "countries#index"
-    end
-  end
   resource :session
   resource :registration, only: %i[new create]
   resources :passwords, param: :token
@@ -44,6 +39,14 @@ Rails.application.routes.draw do
   # API routes
   namespace :api, defaults: { format: :json } do
     namespace :v1 do
+      # Country catalogue: public read for selects; admin CRUD for the
+      # /settings/countries page.
+      get "countries", to: "countries#index"
+
+      namespace :admin do
+        resources :countries, only: [ :index, :create, :update, :destroy ]
+      end
+
       # Subscription catalogue and billing (IDENTITY-116)
       #
       # The catalogue is public: the pricing page must render for visitors. Every
