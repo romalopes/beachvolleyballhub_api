@@ -461,12 +461,16 @@ class OrganisationTest < ActiveSupport::TestCase
     end
   end
 
-  test "represented country code is normalised to ISO alpha-2 or refused" do
-    organisation = Organisation.create!(name: "Country Club", slug: "country-club", represented_country_code: " au ")
-    assert_equal "AU", organisation.represented_country_code
+  test "represented country is set via country_id and validated" do
+    australia = Country.find_by!(code: "AU")
+    new_zealand = Country.find_by!(code: "NZ")
 
-    assert_raises(ActiveRecord::RecordInvalid) { organisation.update!(represented_country_code: "AUS") }
-    assert_raises(ActiveRecord::RecordInvalid) { organisation.update!(represented_country_code: "1Z") }
+    organisation = Organisation.create!(name: "Country Club", slug: "country-club", represented_country: australia)
+    assert_equal australia.id, organisation.represented_country_id
+    assert_equal "AU", organisation.directory_country_code
+
+    # Invalid country_id should be rejected by foreign key constraint
+    assert_raises(ActiveRecord::InvalidForeignKey) { organisation.update!(represented_country_id: 999999) }
   end
 
   test "directory country prefers the represented country over the default location" do
@@ -480,7 +484,8 @@ class OrganisationTest < ActiveSupport::TestCase
     organisation.update!(default_location: location)
     assert_equal "AU", organisation.directory_country_code
 
-    organisation.update!(represented_country_code: "NZ")
+    new_zealand = Country.find_by!(code: "NZ")
+    organisation.update!(represented_country: new_zealand)
     assert_equal "NZ", organisation.directory_country_code
   end
 

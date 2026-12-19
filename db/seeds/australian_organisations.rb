@@ -337,7 +337,6 @@ org_data.each do |attrs|
     o.organisation_type = attrs[:organisation_type]
     o.description = attrs[:description]
     o.classification = attrs[:classification]
-    o.represented_country_code = attrs[:represented_country_code]
     o.represented_country_id = attrs[:represented_country_id]
     o.status = "active"
     o.website = attrs[:website]
@@ -347,7 +346,6 @@ org_data.each do |attrs|
     organisation_type: attrs[:organisation_type],
     description: attrs[:description],
     classification: attrs[:classification],
-    represented_country_code: attrs[:represented_country_code],
     represented_country_id: attrs[:represented_country_id],
     website: attrs[:website],
   )
@@ -377,6 +375,7 @@ organisations.each do |name, data|
 
   # Set the default location on first-run only if not already set
   org.update!(default_location: loc) if org.default_location_id.nil?
+  org.update(represented_country_id: loc.country_id) if org.represented_country_id.nil? && loc.country_id.present?
 end
 
 puts "Linked #{organisations.count { |_, d| d[:location_name] }} organisations to their locations"

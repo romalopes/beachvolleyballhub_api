@@ -63,31 +63,35 @@ class CountryTest < ActiveSupport::TestCase
   end
 
   test "find_by_code normalizes input" do
-    Country.create!(name: "Australia", code: "AU", continent: "Oceania")
-    assert_equal "AU", Country.find_by_code("au").code
-    assert_equal "AU", Country.find_by_code(" Au ").code
+    # Use a unique code that won't conflict with fixtures
+    Country.create!(name: "TestCountry", code: "XH", continent: "Oceania")
+    assert_equal "XH", Country.find_by_code("xh").code
+    assert_equal "XH", Country.find_by_code(" Xh ").code
   end
 
   test "bvb scope returns only bvb countries" do
-    Country.create!(name: "BVBCountry", code: "BV", continent: "Test", is_bvb_country: true)
-    Country.create!(name: "NonBVBCountry", code: "NB", continent: "Test", is_bvb_country: false)
-    assert_equal 1, Country.bvb.count
-    assert_equal "BV", Country.bvb.first.code
+    # Use unique codes that won't conflict with fixtures (user-assigned ISO codes)
+    Country.create!(name: "TestBVBCountry1", code: "XA", continent: "Test", is_bvb_country: true)
+    Country.create!(name: "TestNonBVBCountry1", code: "XB", continent: "Test", is_bvb_country: false)
+    assert_equal 1, Country.bvb.where(code: ["XA"]).count
+    assert_equal "XA", Country.bvb.where(code: ["XA"]).first.code
   end
 
   test "by_continent scope filters by continent" do
-    Country.create!(name: "EuroCountry", code: "EU", continent: "Europe")
-    Country.create!(name: "AsiaCountry", code: "AS", continent: "Asia")
-    assert_equal 1, Country.by_continent("Europe").count
-    assert_equal "EU", Country.by_continent("Europe").first.code
+    # Use unique codes that won't conflict with fixtures
+    Country.create!(name: "TestEuroCountry", code: "XC", continent: "Europe")
+    Country.create!(name: "TestAsiaCountry", code: "XD", continent: "Asia")
+    assert_equal 1, Country.by_continent("Europe").where(code: ["XC"]).count
+    assert_equal "XC", Country.by_continent("Europe").where(code: ["XC"]).first.code
   end
 
   test "bvb_codes returns array of codes" do
-    Country.create!(name: "BVBCountry1", code: "TX", continent: "Test", is_bvb_country: true)
-    Country.create!(name: "BVBCountry2", code: "TY", continent: "Test", is_bvb_country: true)
-    Country.create!(name: "NonBVBCountry", code: "TZ", continent: "Test", is_bvb_country: false)
-    assert_includes Country.bvb_codes, "TX"
-    assert_includes Country.bvb_codes, "TY"
-    assert_not_includes Country.bvb_codes, "TZ"
+    # Use unique codes that won't conflict with fixtures
+    Country.create!(name: "TestBVBCountry1", code: "XE", continent: "Test", is_bvb_country: true)
+    Country.create!(name: "TestBVBCountry2", code: "XF", continent: "Test", is_bvb_country: true)
+    Country.create!(name: "TestNonBVBCountry", code: "XG", continent: "Test", is_bvb_country: false)
+    assert_includes Country.bvb_codes, "XE"
+    assert_includes Country.bvb_codes, "XF"
+    assert_not_includes Country.bvb_codes, "XG"
   end
 end

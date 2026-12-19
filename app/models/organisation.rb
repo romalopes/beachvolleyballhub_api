@@ -139,12 +139,6 @@ class Organisation < ApplicationRecord
 
     "https://#{url}"
   }
-  # Same discipline as Location#country_code: an ISO 3166-1 alpha-2 code is
-  # stored upcased or not at all, so "au", "Au" and "AU" are one value. This is
-  # the country the organisation *represents*, not the one it happens to be
-  # headquartered in.
-  normalizes :represented_country_code, with: ->(value) { value.to_s.strip.upcase.presence }
-
   validates :name, presence: true,
                    length: { maximum: NAME_MAX_LENGTH },
                    uniqueness: { case_sensitive: false }
@@ -168,13 +162,6 @@ class Organisation < ApplicationRecord
   # Optional: nil is "not classified yet" and is a legal, renderable state (the
   # directory shows it under Other). Only the three known buckets are storable.
   validates :classification, inclusion: { in: CLASSIFICATIONS }, allow_nil: true
-  # Exactly two ASCII letters — an alpha-3 code ("AUS") or a digit ("1Z") is a
-  # mistake worth refusing rather than rendering. Normalisation above has already
-  # upcased, so this sees the stored shape.
-  validates :represented_country_code,
-            format: { with: /\A[A-Z]{2}\z/,
-                      message: "must be an ISO 3166-1 alpha-2 country code" },
-            allow_nil: true
   validate :default_location_is_associated
 
   # Join policy selected from /identity self-service: when true, a join request
@@ -242,7 +229,6 @@ class Organisation < ApplicationRecord
   # presenting as Swiss.
   def directory_country_code
     represented_country&.code.presence ||
-      represented_country_code.presence ||
       (classification == "independent" ? default_location&.country_code : nil)
   end
 
@@ -504,6 +490,14 @@ class Organisation < ApplicationRecord
       requires_approval: requires_approval,
       approval_required: approval_required?,
       default_location: default_location&.summary,
+      # The explicit represented country record, so the edit form can pre-select
+      # it. Independent clubs have none — they inherit the location's country.
+      represented_country: represented_country && {
+        id: represented_country.id,
+        code: represented_country.code,
+        name: represented_country.name,
+        flag_emoji: represented_country.flag_emoji
+      },
       created_by_account: created_by_account && {
         id: created_by_account.id,
         name: created_by_account.full_name

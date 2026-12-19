@@ -1083,7 +1083,7 @@ module Api
       # `created_by_account` is deliberately not: attribution is set server-side
       # and is not the caller's to choose.
       #
-      # `classification` and `represented_country_code` (issue #288) ride the same
+      # `classification` and `represented_country` (issue #288) ride the same
       # list; `updatable_organisation_params` narrows who may change them, because
       # both are claims about structure rather than about this record's own text.
       def organisation_params
@@ -1092,7 +1092,7 @@ module Api
           :default_location_id, :website,
           # Directory classification and represented country (issue #288): where the
           # record appears in the shared directory and which country group claims it.
-          :classification, :represented_country_code, :represented_country_id,
+          :classification, :represented_country_id,
           # The join policy: who a self-service `join` writes for this club. Editing
           # it rides the same gate as editing the record — the club's own officers —
           # rather than admin-only, because "how people join us" is the club's business.
@@ -1117,7 +1117,6 @@ module Api
         # re-parenting they stay admin-only rather than riding along with record
         # edits (issue #288: classification rules live in one place).
         permitted.delete(:classification) unless Current.user&.admin?
-        permitted.delete(:represented_country_code) unless Current.user&.admin?
         permitted.delete(:represented_country_id) unless Current.user&.admin?
         permitted
       end

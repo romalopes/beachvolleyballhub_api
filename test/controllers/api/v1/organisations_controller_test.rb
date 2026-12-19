@@ -342,19 +342,20 @@ class Api::V1::OrganisationsControllerTest < ActionDispatch::IntegrationTest
     # re-parenting, so it is quietly dropped rather than applied.
     sign_in_as(@curator)
     patch_json "/api/v1/organisations/#{@club.id}",
-               organisation: { classification: "independent", represented_country_code: "NZ" }
+               organisation: { classification: "independent", represented_country_id: 999999 }
     assert_response :success
     # The classification is quietly dropped rather than applied; the record keeps
     # the value it already had.
     assert_equal "official", @club.reload.classification
-    assert_nil @club.reload.represented_country_code
+    assert_nil @club.reload.represented_country_id
 
     sign_in_as(@admin)
+    new_zealand = Country.find_by!(code: "NZ")
     patch_json "/api/v1/organisations/#{@club.id}",
-               organisation: { classification: "independent", represented_country_code: " nz " }
+               organisation: { classification: "independent", represented_country_id: new_zealand.id }
     assert_response :success
     assert_equal "independent", @club.reload.classification
-    assert_equal "NZ", @club.reload.represented_country_code
+    assert_equal new_zealand.id, @club.reload.represented_country_id
   end
 
   test "a profile creator can add and remove their recorded player profile" do
@@ -464,6 +465,24 @@ class Api::V1::OrganisationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal location.id, organisation.default_location_id
     assert organisation.organisation_locations.exists?(location: location)
     assert_equal location.id, json.dig("default_location", "id")
+  end
+
+  test "creating an organisation with a represented country stores the link" do
+    australia = Country.find_by!(code: "AU")
+    sign_in_as(@admin)
+
+    post_json "/api/v1/organisations", organisation: {
+      name: "Australian Federation",
+      organisation_type: "national_federation",
+      represented_country_id: australia.id
+    }
+
+    assert_response :created
+    organisation = Organisation.find(json.fetch("id"))
+    assert_equal australia.id, organisation.represented_country_id
+    assert_equal "AU", organisation.directory_country_code
+    assert_equal australia.id, json.dig("represented_country", "id")
+    assert_equal "Australia", json.dig("represented_country", "name")
   end
 
   test "an invalid initial location rolls back the organisation" do

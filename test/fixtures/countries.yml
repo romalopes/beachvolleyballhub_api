@@ -1,0 +1,1134 @@
+argentina:
+  id: 1
+  name: "Argentina"
+  code: "AR"
+  continent: "South America"
+  flag_emoji: "🇦🇷"
+  is_bvb_country: true
+australia:
+  id: 2
+  name: "Australia"
+  code: "AU"
+  continent: "Oceania"
+  flag_emoji: "🇦🇺"
+  is_bvb_country: true
+austria:
+  id: 3
+  name: "Austria"
+  code: "AT"
+  continent: "Europe"
+  flag_emoji: "🇦🇹"
+  is_bvb_country: true
+chile:
+  id: 4
+  name: "Chile"
+  code: "CL"
+  continent: "South America"
+  flag_emoji: "🇨🇱"
+  is_bvb_country: true
+croatia:
+  id: 5
+  name: "Croatia"
+  code: "HR"
+  continent: "Europe"
+  flag_emoji: "🇭🇷"
+  is_bvb_country: false
+france:
+  id: 6
+  name: "France"
+  code: "FR"
+  continent: "Europe"
+  flag_emoji: "🇫🇷"
+  is_bvb_country: false
+georgia:
+  id: 7
+  name: "Georgia"
+  code: "GE"
+  continent: "Asia"
+  flag_emoji: "🇬🇪"
+  is_bvb_country: false
+germany:
+  id: 8
+  name: "Germany"
+  code: "DE"
+  continent: "Europe"
+  flag_emoji: "🇩🇪"
+  is_bvb_country: true
+greece:
+  id: 9
+  name: "Greece"
+  code: "GR"
+  continent: "Europe"
+  flag_emoji: "🇬🇷"
+  is_bvb_country: true
+hungary:
+  id: 10
+  name: "Hungary"
+  code: "HU"
+  continent: "Europe"
+  flag_emoji: "🇭🇺"
+  is_bvb_country: false
+italy:
+  id: 11
+  name: "Italy"
+  code: "IT"
+  continent: "Europe"
+  flag_emoji: "🇮🇹"
+  is_bvb_country: true
+new_zealand:
+  id: 12
+  name: "New Zealand"
+  code: "NZ"
+  continent: "Oceania"
+  flag_emoji: "🇳🇿"
+  is_bvb_country: true
+portugal:
+  id: 13
+  name: "Portugal"
+  code: "PT"
+  continent: "Europe"
+  flag_emoji: "🇵🇹"
+  is_bvb_country: true
+romania:
+  id: 14
+  name: "Romania"
+  code: "RO"
+  continent: "Europe"
+  flag_emoji: "🇷🇴"
+  is_bvb_country: false
+south_africa:
+  id: 15
+  name: "South Africa"
+  code: "ZA"
+  continent: "Africa"
+  flag_emoji: "🇿🇦"
+  is_bvb_country: true
+spain:
+  id: 16
+  name: "Spain"
+  code: "ES"
+  continent: "Europe"
+  flag_emoji: "🇪🇸"
+  is_bvb_country: true
+united_states:
+  id: 17
+  name: "United States"
+  code: "US"
+  continent: "North America"
+  flag_emoji: "🇺🇸"
+  is_bvb_country: true
+brazil:
+  id: 18
+  name: "Brazil"
+  code: "BR"
+  continent: "South America"
+  flag_emoji: "🇧🇷"
+  is_bvb_country: true
+uruguay:
+  id: 19
+  name: "Uruguay"
+  code: "UY"
+  continent: "South America"
+  flag_emoji: "🇺🇾"
+  is_bvb_country: false
+peru:
+  id: 20
+  name: "Peru"
+  code: "PE"
+  continent: "South America"
+  flag_emoji: "🇵🇪"
+  is_bvb_country: false
+bolivia:
+  id: 21
+  name: "Bolivia"
+  code: "BO"
+  continent: "South America"
+  flag_emoji: "🇧🇴"
+  is_bvb_country: false
+paraguay:
+  id: 22
+  name: "Paraguay"
+  code: "PY"
+  continent: "South America"
+  flag_emoji: "🇵🇾"
+  is_bvb_country: false
+colombia:
+  id: 23
+  name: "Colombia"
+  code: "CO"
+  continent: "South America"
+  flag_emoji: "🇨🇴"
+  is_bvb_country: false
+canada:
+  id: 24
+  name: "Canada"
+  code: "CA"
+  continent: "North America"
+  flag_emoji: "🇨🇦"
+  is_bvb_country: true
+mexico:
+  id: 25
+  name: "Mexico"
+  code: "MX"
+  continent: "North America"
+  flag_emoji: "🇲🇽"
+  is_bvb_country: true
+switzerland:
+  id: 26
+  name: "Switzerland"
+  code: "CH"
+  continent: "Europe"
+  flag_emoji: "🇨🇭"
+  is_bvb_country: true
+england:
+  id: 27
+  name: "England"
+  code: "GB"
+  continent: "Europe"
+  flag_emoji: "🏴󠁧󠁢󠁥󠁮󠁧󠁿"
+  is_bvb_country: true
+luxembourg:
+  id: 28
+  name: "Luxembourg"
+  code: "LU"
+  continent: "Europe"
+  flag_emoji: "🇱🇺"
+  is_bvb_country: false
+belgium:
+  id: 29
+  name: "Belgium"
+  code: "BE"
+  continent: "Europe"
+  flag_emoji: "🇧🇪"
+  is_bvb_country: true
+bulgaria:
+  id: 30
+  name: "Bulgaria"
+  code: "BG"
+  continent: "Europe"
+  flag_emoji: "🇧🇬"
+  is_bvb_country: true
+serbia:
+  id: 31
+  name: "Serbia"
+  code: "RS"
+  continent: "Europe"
+  flag_emoji: "🇷🇸"
+  is_bvb_country: true
+slovenia:
+  id: 32
+  name: "Slovenia"
+  code: "SI"
+  continent: "Europe"
+  flag_emoji: "🇸🇮"
+  is_bvb_country: true
+slovakia:
+  id: 33
+  name: "Slovakia"
+  code: "SK"
+  continent: "Europe"
+  flag_emoji: "🇸🇰"
+  is_bvb_country: true
+czech_republic:
+  id: 34
+  name: "Czech Republic"
+  code: "CZ"
+  continent: "Europe"
+  flag_emoji: "🇨🇿"
+  is_bvb_country: true
+poland:
+  id: 35
+  name: "Poland"
+  code: "PL"
+  continent: "Europe"
+  flag_emoji: "🇵🇱"
+  is_bvb_country: true
+moldova:
+  id: 36
+  name: "Moldova"
+  code: "MD"
+  continent: "Europe"
+  flag_emoji: "🇲🇩"
+  is_bvb_country: true
+ukraine:
+  id: 37
+  name: "Ukraine"
+  code: "UA"
+  continent: "Europe"
+  flag_emoji: "🇺🇦"
+  is_bvb_country: true
+north_macedonia:
+  id: 38
+  name: "North Macedonia"
+  code: "MK"
+  continent: "Europe"
+  flag_emoji: "🇲🇰"
+  is_bvb_country: true
+montenegro:
+  id: 39
+  name: "Montenegro"
+  code: "ME"
+  continent: "Europe"
+  flag_emoji: "🇲🇪"
+  is_bvb_country: true
+bosnia_and_herzegovina:
+  id: 40
+  name: "Bosnia and Herzegovina"
+  code: "BA"
+  continent: "Europe"
+  flag_emoji: "🇧🇦"
+  is_bvb_country: true
+albania:
+  id: 41
+  name: "Albania"
+  code: "AL"
+  continent: "Europe"
+  flag_emoji: "🇦🇱"
+  is_bvb_country: true
+cyprus:
+  id: 42
+  name: "Cyprus"
+  code: "CY"
+  continent: "Europe"
+  flag_emoji: "🇨🇾"
+  is_bvb_country: true
+malta:
+  id: 43
+  name: "Malta"
+  code: "MT"
+  continent: "Europe"
+  flag_emoji: "🇲🇹"
+  is_bvb_country: true
+turkey:
+  id: 44
+  name: "Turkey"
+  code: "TR"
+  continent: "Asia"
+  flag_emoji: "🇹🇷"
+  is_bvb_country: true
+lebanon:
+  id: 45
+  name: "Lebanon"
+  code: "LB"
+  continent: "Asia"
+  flag_emoji: "🇱🇧"
+  is_bvb_country: true
+israel:
+  id: 46
+  name: "Israel"
+  code: "IL"
+  continent: "Asia"
+  flag_emoji: "🇮🇱"
+  is_bvb_country: false
+china:
+  id: 47
+  name: "China"
+  code: "CN"
+  continent: "Asia"
+  flag_emoji: "🇨🇳"
+  is_bvb_country: true
+japan:
+  id: 48
+  name: "Japan"
+  code: "JP"
+  continent: "Asia"
+  flag_emoji: "🇯🇵"
+  is_bvb_country: true
+india:
+  id: 49
+  name: "India"
+  code: "IN"
+  continent: "Asia"
+  flag_emoji: "🇮🇳"
+  is_bvb_country: true
+morocco:
+  id: 50
+  name: "Morocco"
+  code: "MA"
+  continent: "Africa"
+  flag_emoji: "🇲🇦"
+  is_bvb_country: true
+tunisia:
+  id: 51
+  name: "Tunisia"
+  code: "TN"
+  continent: "Africa"
+  flag_emoji: "🇹🇳"
+  is_bvb_country: false
+egypt:
+  id: 52
+  name: "Egypt"
+  code: "EG"
+  continent: "Africa"
+  flag_emoji: "🇪🇬"
+  is_bvb_country: true
+ethiopia:
+  id: 53
+  name: "Ethiopia"
+  code: "ET"
+  continent: "Africa"
+  flag_emoji: "🇪🇹"
+  is_bvb_country: false
+zimbabwe:
+  id: 54
+  name: "Zimbabwe"
+  code: "ZW"
+  continent: "Africa"
+  flag_emoji: "🇿🇼"
+  is_bvb_country: false
+namibia:
+  id: 55
+  name: "Namibia"
+  code: "NA"
+  continent: "Africa"
+  flag_emoji: "🇳🇦"
+  is_bvb_country: false
+algeria:
+  id: 56
+  name: "Algeria"
+  code: "DZ"
+  continent: "Africa"
+  flag_emoji: "🇩🇿"
+  is_bvb_country: false
+angola:
+  id: 57
+  name: "Angola"
+  code: "AO"
+  continent: "Africa"
+  flag_emoji: "🇦🇴"
+  is_bvb_country: false
+benin:
+  id: 58
+  name: "Benin"
+  code: "BJ"
+  continent: "Africa"
+  flag_emoji: "🇧🇯"
+  is_bvb_country: false
+botswana:
+  id: 59
+  name: "Botswana"
+  code: "BW"
+  continent: "Africa"
+  flag_emoji: "🇧🇼"
+  is_bvb_country: false
+burkina_faso:
+  id: 60
+  name: "Burkina Faso"
+  code: "BF"
+  continent: "Africa"
+  flag_emoji: "🇧🇫"
+  is_bvb_country: false
+burundi:
+  id: 61
+  name: "Burundi"
+  code: "BI"
+  continent: "Africa"
+  flag_emoji: "🇧🇮"
+  is_bvb_country: false
+cameroon:
+  id: 62
+  name: "Cameroon"
+  code: "CM"
+  continent: "Africa"
+  flag_emoji: "🇨🇲"
+  is_bvb_country: false
+central_african_republic:
+  id: 63
+  name: "Central African Republic"
+  code: "CF"
+  continent: "Africa"
+  flag_emoji: "🇨🇫"
+  is_bvb_country: false
+chad:
+  id: 64
+  name: "Chad"
+  code: "TD"
+  continent: "Africa"
+  flag_emoji: "🇹🇩"
+  is_bvb_country: false
+congo_drc:
+  id: 65
+  name: "Congo (DRC)"
+  code: "CD"
+  continent: "Africa"
+  flag_emoji: "🇨🇩"
+  is_bvb_country: false
+congo_republic:
+  id: 66
+  name: "Congo (Republic)"
+  code: "CG"
+  continent: "Africa"
+  flag_emoji: "🇨🇬"
+  is_bvb_country: false
+djibouti:
+  id: 67
+  name: "Djibouti"
+  code: "DJ"
+  continent: "Africa"
+  flag_emoji: "🇩🇯"
+  is_bvb_country: false
+equatorial_guinea:
+  id: 68
+  name: "Equatorial Guinea"
+  code: "GQ"
+  continent: "Africa"
+  flag_emoji: "🇬🇶"
+  is_bvb_country: false
+eritrea:
+  id: 69
+  name: "Eritrea"
+  code: "ER"
+  continent: "Africa"
+  flag_emoji: "🇪🇷"
+  is_bvb_country: false
+eswatini:
+  id: 70
+  name: "Eswatini"
+  code: "SZ"
+  continent: "Africa"
+  flag_emoji: "🇸🇿"
+  is_bvb_country: false
+gabon:
+  id: 71
+  name: "Gabon"
+  code: "GA"
+  continent: "Africa"
+  flag_emoji: "🇬🇦"
+  is_bvb_country: false
+gambia:
+  id: 72
+  name: "Gambia"
+  code: "GM"
+  continent: "Africa"
+  flag_emoji: "🇬🇲"
+  is_bvb_country: false
+ghana:
+  id: 73
+  name: "Ghana"
+  code: "GH"
+  continent: "Africa"
+  flag_emoji: "🇬🇭"
+  is_bvb_country: false
+guinea:
+  id: 74
+  name: "Guinea"
+  code: "GN"
+  continent: "Africa"
+  flag_emoji: "🇬🇳"
+  is_bvb_country: false
+guinea_bissau:
+  id: 75
+  name: "Guinea-Bissau"
+  code: "GW"
+  continent: "Africa"
+  flag_emoji: "🇬🇼"
+  is_bvb_country: false
+ivory_coast:
+  id: 76
+  name: "Ivory Coast"
+  code: "CI"
+  continent: "Africa"
+  flag_emoji: "🇨🇮"
+  is_bvb_country: false
+kenya:
+  id: 77
+  name: "Kenya"
+  code: "KE"
+  continent: "Africa"
+  flag_emoji: "🇰🇪"
+  is_bvb_country: false
+lesotho:
+  id: 78
+  name: "Lesotho"
+  code: "LS"
+  continent: "Africa"
+  flag_emoji: "🇱🇸"
+  is_bvb_country: false
+liberia:
+  id: 79
+  name: "Liberia"
+  code: "LR"
+  continent: "Africa"
+  flag_emoji: "🇱🇷"
+  is_bvb_country: false
+libya:
+  id: 80
+  name: "Libya"
+  code: "LY"
+  continent: "Africa"
+  flag_emoji: "🇱🇾"
+  is_bvb_country: false
+madagascar:
+  id: 81
+  name: "Madagascar"
+  code: "MG"
+  continent: "Africa"
+  flag_emoji: "🇲🇬"
+  is_bvb_country: false
+malawi:
+  id: 82
+  name: "Malawi"
+  code: "MW"
+  continent: "Africa"
+  flag_emoji: "🇲🇼"
+  is_bvb_country: false
+mali:
+  id: 83
+  name: "Mali"
+  code: "ML"
+  continent: "Africa"
+  flag_emoji: "🇲🇱"
+  is_bvb_country: false
+mauritania:
+  id: 84
+  name: "Mauritania"
+  code: "MR"
+  continent: "Africa"
+  flag_emoji: "🇲🇷"
+  is_bvb_country: false
+mauritius:
+  id: 85
+  name: "Mauritius"
+  code: "MU"
+  continent: "Africa"
+  flag_emoji: "🇲🇺"
+  is_bvb_country: false
+mozambique:
+  id: 86
+  name: "Mozambique"
+  code: "MZ"
+  continent: "Africa"
+  flag_emoji: "🇲🇿"
+  is_bvb_country: false
+niger:
+  id: 87
+  name: "Niger"
+  code: "NE"
+  continent: "Africa"
+  flag_emoji: "🇳🇪"
+  is_bvb_country: false
+nigeria:
+  id: 88
+  name: "Nigeria"
+  code: "NG"
+  continent: "Africa"
+  flag_emoji: "🇳🇬"
+  is_bvb_country: false
+rwanda:
+  id: 89
+  name: "Rwanda"
+  code: "RW"
+  continent: "Africa"
+  flag_emoji: "🇷🇼"
+  is_bvb_country: false
+senegal:
+  id: 90
+  name: "Senegal"
+  code: "SN"
+  continent: "Africa"
+  flag_emoji: "🇸🇳"
+  is_bvb_country: false
+sierra_leone:
+  id: 91
+  name: "Sierra Leone"
+  code: "SL"
+  continent: "Africa"
+  flag_emoji: "🇸🇱"
+  is_bvb_country: false
+somalia:
+  id: 92
+  name: "Somalia"
+  code: "SO"
+  continent: "Africa"
+  flag_emoji: "🇸🇴"
+  is_bvb_country: false
+south_sudan:
+  id: 93
+  name: "South Sudan"
+  code: "SS"
+  continent: "Africa"
+  flag_emoji: "🇸🇸"
+  is_bvb_country: false
+sudan:
+  id: 94
+  name: "Sudan"
+  code: "SD"
+  continent: "Africa"
+  flag_emoji: "🇸🇩"
+  is_bvb_country: false
+tanzania:
+  id: 95
+  name: "Tanzania"
+  code: "TZ"
+  continent: "Africa"
+  flag_emoji: "🇹🇿"
+  is_bvb_country: false
+togo:
+  id: 96
+  name: "Togo"
+  code: "TG"
+  continent: "Africa"
+  flag_emoji: "🇹🇬"
+  is_bvb_country: false
+uganda:
+  id: 97
+  name: "Uganda"
+  code: "UG"
+  continent: "Africa"
+  flag_emoji: "🇺🇬"
+  is_bvb_country: false
+zambia:
+  id: 98
+  name: "Zambia"
+  code: "ZM"
+  continent: "Africa"
+  flag_emoji: "🇿🇲"
+  is_bvb_country: false
+costa_rica:
+  id: 99
+  name: "Costa Rica"
+  code: "CR"
+  continent: "North America"
+  flag_emoji: "🇨🇷"
+  is_bvb_country: false
+el_salvador:
+  id: 100
+  name: "El Salvador"
+  code: "SV"
+  continent: "North America"
+  flag_emoji: "🇸🇻"
+  is_bvb_country: false
+guatemala:
+  id: 101
+  name: "Guatemala"
+  code: "GT"
+  continent: "North America"
+  flag_emoji: "🇬🇹"
+  is_bvb_country: false
+honduras:
+  id: 102
+  name: "Honduras"
+  code: "HN"
+  continent: "North America"
+  flag_emoji: "🇭🇳"
+  is_bvb_country: false
+nicaragua:
+  id: 103
+  name: "Nicaragua"
+  code: "NI"
+  continent: "North America"
+  flag_emoji: "🇳🇮"
+  is_bvb_country: false
+panama:
+  id: 104
+  name: "Panama"
+  code: "PA"
+  continent: "North America"
+  flag_emoji: "🇵🇦"
+  is_bvb_country: false
+cuba:
+  id: 105
+  name: "Cuba"
+  code: "CU"
+  continent: "North America"
+  flag_emoji: "🇨🇺"
+  is_bvb_country: false
+dominican_republic:
+  id: 106
+  name: "Dominican Republic"
+  code: "DO"
+  continent: "North America"
+  flag_emoji: "🇩🇴"
+  is_bvb_country: false
+haiti:
+  id: 107
+  name: "Haiti"
+  code: "HT"
+  continent: "North America"
+  flag_emoji: "🇭🇹"
+  is_bvb_country: false
+jamaica:
+  id: 108
+  name: "Jamaica"
+  code: "JM"
+  continent: "North America"
+  flag_emoji: "🇯🇲"
+  is_bvb_country: false
+trinidad_and_tobago:
+  id: 109
+  name: "Trinidad and Tobago"
+  code: "TT"
+  continent: "North America"
+  flag_emoji: "🇹🇹"
+  is_bvb_country: false
+ecuador:
+  id: 110
+  name: "Ecuador"
+  code: "EC"
+  continent: "South America"
+  flag_emoji: "🇪🇨"
+  is_bvb_country: false
+venezuela:
+  id: 111
+  name: "Venezuela"
+  code: "VE"
+  continent: "South America"
+  flag_emoji: "🇻🇪"
+  is_bvb_country: false
+afghanistan:
+  id: 112
+  name: "Afghanistan"
+  code: "AF"
+  continent: "Asia"
+  flag_emoji: "🇦🇫"
+  is_bvb_country: false
+armenia:
+  id: 113
+  name: "Armenia"
+  code: "AM"
+  continent: "Asia"
+  flag_emoji: "🇦🇲"
+  is_bvb_country: false
+azerbaijan:
+  id: 114
+  name: "Azerbaijan"
+  code: "AZ"
+  continent: "Asia"
+  flag_emoji: "🇦🇿"
+  is_bvb_country: false
+bahrain:
+  id: 115
+  name: "Bahrain"
+  code: "BH"
+  continent: "Asia"
+  flag_emoji: "🇧🇭"
+  is_bvb_country: false
+bangladesh:
+  id: 116
+  name: "Bangladesh"
+  code: "BD"
+  continent: "Asia"
+  flag_emoji: "🇧🇩"
+  is_bvb_country: false
+cambodia:
+  id: 117
+  name: "Cambodia"
+  code: "KH"
+  continent: "Asia"
+  flag_emoji: "🇰🇭"
+  is_bvb_country: false
+indonesia:
+  id: 118
+  name: "Indonesia"
+  code: "ID"
+  continent: "Asia"
+  flag_emoji: "🇮🇩"
+  is_bvb_country: false
+iran:
+  id: 119
+  name: "Iran"
+  code: "IR"
+  continent: "Asia"
+  flag_emoji: "🇮🇷"
+  is_bvb_country: false
+iraq:
+  id: 120
+  name: "Iraq"
+  code: "IQ"
+  continent: "Asia"
+  flag_emoji: "🇮🇶"
+  is_bvb_country: false
+jordan:
+  id: 121
+  name: "Jordan"
+  code: "JO"
+  continent: "Asia"
+  flag_emoji: "🇯🇴"
+  is_bvb_country: false
+kazakhstan:
+  id: 122
+  name: "Kazakhstan"
+  code: "KZ"
+  continent: "Asia"
+  flag_emoji: "🇰🇿"
+  is_bvb_country: false
+kuwait:
+  id: 123
+  name: "Kuwait"
+  code: "KW"
+  continent: "Asia"
+  flag_emoji: "🇰🇼"
+  is_bvb_country: false
+kyrgyzstan:
+  id: 124
+  name: "Kyrgyzstan"
+  code: "KG"
+  continent: "Asia"
+  flag_emoji: "🇰🇬"
+  is_bvb_country: false
+laos:
+  id: 125
+  name: "Laos"
+  code: "LA"
+  continent: "Asia"
+  flag_emoji: "🇱🇦"
+  is_bvb_country: false
+malaysia:
+  id: 126
+  name: "Malaysia"
+  code: "MY"
+  continent: "Asia"
+  flag_emoji: "🇲🇾"
+  is_bvb_country: false
+mongolia:
+  id: 127
+  name: "Mongolia"
+  code: "MN"
+  continent: "Asia"
+  flag_emoji: "🇲🇳"
+  is_bvb_country: false
+myanmar:
+  id: 128
+  name: "Myanmar"
+  code: "MM"
+  continent: "Asia"
+  flag_emoji: "🇲🇲"
+  is_bvb_country: false
+nepal:
+  id: 129
+  name: "Nepal"
+  code: "NP"
+  continent: "Asia"
+  flag_emoji: "🇳🇵"
+  is_bvb_country: false
+north_korea:
+  id: 130
+  name: "North Korea"
+  code: "KP"
+  continent: "Asia"
+  flag_emoji: "🇰🇵"
+  is_bvb_country: false
+oman:
+  id: 131
+  name: "Oman"
+  code: "OM"
+  continent: "Asia"
+  flag_emoji: "🇴🇲"
+  is_bvb_country: false
+pakistan:
+  id: 132
+  name: "Pakistan"
+  code: "PK"
+  continent: "Asia"
+  flag_emoji: "🇵🇰"
+  is_bvb_country: false
+palestine:
+  id: 133
+  name: "Palestine"
+  code: "PS"
+  continent: "Asia"
+  flag_emoji: "🇵🇸"
+  is_bvb_country: false
+philippines:
+  id: 134
+  name: "Philippines"
+  code: "PH"
+  continent: "Asia"
+  flag_emoji: "🇵🇭"
+  is_bvb_country: false
+qatar:
+  id: 135
+  name: "Qatar"
+  code: "QA"
+  continent: "Asia"
+  flag_emoji: "🇶🇦"
+  is_bvb_country: false
+saudi_arabia:
+  id: 136
+  name: "Saudi Arabia"
+  code: "SA"
+  continent: "Asia"
+  flag_emoji: "🇸🇦"
+  is_bvb_country: false
+singapore:
+  id: 137
+  name: "Singapore"
+  code: "SG"
+  continent: "Asia"
+  flag_emoji: "🇸🇬"
+  is_bvb_country: false
+south_korea:
+  id: 138
+  name: "South Korea"
+  code: "KR"
+  continent: "Asia"
+  flag_emoji: "🇰🇷"
+  is_bvb_country: false
+sri_lanka:
+  id: 139
+  name: "Sri Lanka"
+  code: "LK"
+  continent: "Asia"
+  flag_emoji: "🇱🇰"
+  is_bvb_country: false
+syria:
+  id: 140
+  name: "Syria"
+  code: "SY"
+  continent: "Asia"
+  flag_emoji: "🇸🇾"
+  is_bvb_country: false
+taiwan:
+  id: 141
+  name: "Taiwan"
+  code: "TW"
+  continent: "Asia"
+  flag_emoji: "🇹🇼"
+  is_bvb_country: false
+tajikistan:
+  id: 142
+  name: "Tajikistan"
+  code: "TJ"
+  continent: "Asia"
+  flag_emoji: "🇹🇯"
+  is_bvb_country: false
+thailand:
+  id: 143
+  name: "Thailand"
+  code: "TH"
+  continent: "Asia"
+  flag_emoji: "🇹🇭"
+  is_bvb_country: false
+timor_leste:
+  id: 144
+  name: "Timor-Leste"
+  code: "TL"
+  continent: "Asia"
+  flag_emoji: "🇹🇱"
+  is_bvb_country: false
+turkmenistan:
+  id: 145
+  name: "Turkmenistan"
+  code: "TM"
+  continent: "Asia"
+  flag_emoji: "🇹🇲"
+  is_bvb_country: false
+united_arab_emirates:
+  id: 146
+  name: "United Arab Emirates"
+  code: "AE"
+  continent: "Asia"
+  flag_emoji: "🇦🇪"
+  is_bvb_country: false
+uzbekistan:
+  id: 147
+  name: "Uzbekistan"
+  code: "UZ"
+  continent: "Asia"
+  flag_emoji: "🇺🇿"
+  is_bvb_country: false
+vietnam:
+  id: 148
+  name: "Vietnam"
+  code: "VN"
+  continent: "Asia"
+  flag_emoji: "🇻🇳"
+  is_bvb_country: false
+yemen:
+  id: 149
+  name: "Yemen"
+  code: "YE"
+  continent: "Asia"
+  flag_emoji: "🇾🇪"
+  is_bvb_country: false
+belarus:
+  id: 150
+  name: "Belarus"
+  code: "BY"
+  continent: "Europe"
+  flag_emoji: "🇧🇾"
+  is_bvb_country: false
+denmark:
+  id: 151
+  name: "Denmark"
+  code: "DK"
+  continent: "Europe"
+  flag_emoji: "🇩🇰"
+  is_bvb_country: false
+estonia:
+  id: 152
+  name: "Estonia"
+  code: "EE"
+  continent: "Europe"
+  flag_emoji: "🇪🇪"
+  is_bvb_country: false
+finland:
+  id: 153
+  name: "Finland"
+  code: "FI"
+  continent: "Europe"
+  flag_emoji: "🇫🇮"
+  is_bvb_country: false
+ireland:
+  id: 154
+  name: "Ireland"
+  code: "IE"
+  continent: "Europe"
+  flag_emoji: "🇮🇪"
+  is_bvb_country: false
+latvia:
+  id: 155
+  name: "Latvia"
+  code: "LV"
+  continent: "Europe"
+  flag_emoji: "🇱🇻"
+  is_bvb_country: false
+lithuania:
+  id: 156
+  name: "Lithuania"
+  code: "LT"
+  continent: "Europe"
+  flag_emoji: "🇱🇹"
+  is_bvb_country: false
+netherlands:
+  id: 157
+  name: "Netherlands"
+  code: "NL"
+  continent: "Europe"
+  flag_emoji: "🇳🇱"
+  is_bvb_country: false
+norway:
+  id: 158
+  name: "Norway"
+  code: "NO"
+  continent: "Europe"
+  flag_emoji: "🇳🇴"
+  is_bvb_country: false
+russia:
+  id: 159
+  name: "Russia"
+  code: "RU"
+  continent: "Europe"
+  flag_emoji: "🇷🇺"
+  is_bvb_country: false
+sweden:
+  id: 160
+  name: "Sweden"
+  code: "SE"
+  continent: "Europe"
+  flag_emoji: "🇸🇪"
+  is_bvb_country: false
+papua_new_guinea:
+  id: 161
+  name: "Papua New Guinea"
+  code: "PG"
+  continent: "Oceania"
+  flag_emoji: "🇵🇬"
+  is_bvb_country: false
+unknown_country:
+  id: 162
+  name: "Unknown Country"
+  code: "UN"
+  continent: "No Continent"
+  flag_emoji: "🇺🇳"
+  is_bvb_country: false
