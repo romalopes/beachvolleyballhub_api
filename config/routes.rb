@@ -1,4 +1,9 @@
 Rails.application.routes.draw do
+  namespace :api do
+    namespace :v1 do
+      get "countries", to: "countries#index"
+    end
+  end
   resource :session
   resource :registration, only: %i[new create]
   resources :passwords, param: :token

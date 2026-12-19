@@ -41,7 +41,7 @@ org_data = [
     name: "Volleyball Australia",
     acronym: "VA",
     classification: "official",
-    organisation_type: "state_federation",
+    organisation_type: "national_federation",
     description: "The national governing body for volleyball in Australia, organiser of the Australian Beach Volleyball Tour (ABVT).",
     website: "https://volleyball.org.au",
     parent_name: "Fédération Internationale de Volleyball",
@@ -327,12 +327,18 @@ org_data.each do |attrs|
   loc_name = attrs.delete(:location_name)
   parent_name = attrs.delete(:parent_name)
   attrs[:represented_country_code] = "AU" if attrs[:acronym] != "FIVB"
+  # Also set the FK for the new association
+  if attrs[:represented_country_code].present?
+    country = Country.find_by(code: attrs[:represented_country_code])
+    attrs[:represented_country_id] = country.id if country
+  end
   org = Organisation.find_or_create_by!(name: attrs[:name]) do |o|
     o.acronym = attrs[:acronym]
     o.organisation_type = attrs[:organisation_type]
     o.description = attrs[:description]
     o.classification = attrs[:classification]
     o.represented_country_code = attrs[:represented_country_code]
+    o.represented_country_id = attrs[:represented_country_id]
     o.status = "active"
     o.website = attrs[:website]
   end
@@ -342,6 +348,7 @@ org_data.each do |attrs|
     description: attrs[:description],
     classification: attrs[:classification],
     represented_country_code: attrs[:represented_country_code],
+    represented_country_id: attrs[:represented_country_id],
     website: attrs[:website],
   )
   organisations[attrs[:name]] = { org: org, parent_name: parent_name, location_name: loc_name }

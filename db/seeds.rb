@@ -12,6 +12,10 @@ load Rails.root.join("db/seeds/reset_pk_sequences.rb")
 # Seed Roles (idempotent)
 load Rails.root.join("db/seeds/roles.rb")
 
+# Seed all countries (ISO 3166-1 with is_bvb_country flag).
+# Must run before australian_organisations.rb which references country codes.
+load Rails.root.join("db/seeds/countries.rb")
+
 # Create the five requested accounts.
 load Rails.root.join("db/seeds/seeds_create_accounts.rb")
 

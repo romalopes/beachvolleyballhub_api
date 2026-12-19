@@ -40,7 +40,12 @@ module LocationPayloads
       verified_at: location.verified_at,
       archived_at: location.archived_at,
       merged_into_id: location.merged_into_id,
-      can_edit: location_oversight?
+      can_edit: location_oversight?,
+      country: location.country && {
+        code: location.country.code,
+        name: location.country.name,
+        flag_emoji: location.country.flag_emoji
+      }
     )
   end
 

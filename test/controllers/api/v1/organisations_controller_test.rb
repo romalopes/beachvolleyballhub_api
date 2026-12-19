@@ -211,8 +211,10 @@ class Api::V1::OrganisationsControllerTest < ActionDispatch::IntegrationTest
     ids = json["coaches"].map { |row| row["id"] }
     assert_includes ids, coach_profiles(:maria_coach).id
     assert_includes ids, coach_profiles(:unclaimed_roster_coach).id
-    # An account seat contributes its coach profiles rather than a second row.
-    assert_equal 2, ids.uniq.size
+    assert_includes ids, coach_profiles(:one).id
+    # An account seat contributes all its coach profiles (account :two has
+    # both :one and :maria_coach). Direct CoachProfile memberships are also included.
+    assert_equal 3, ids.uniq.size
   end
 
   test "the coach list is limited to training managers" do

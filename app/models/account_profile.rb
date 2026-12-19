@@ -7,6 +7,9 @@ class AccountProfile < ApplicationRecord
   include PublicProfileOfficialRecords
 
   belongs_to :account
+  # Nationality as a Country association (FK: nationality_id)
+  # The string column `nationality` is retained for backward compatibility
+  belongs_to :nationality_country, class_name: "Country", foreign_key: :nationality_id, optional: true
 
   # Soft visibility: public (visible to everyone, including logged-out),
   # private (visible only to the owner).  No "friends" level in v1.
@@ -129,7 +132,12 @@ class AccountProfile < ApplicationRecord
     }
 
     if section_visible?(:profile, viewer: viewer)
-      payload.merge!(bio: bio, nationality: nationality, languages: languages,
+      nationality_payload = if nationality_country.present?
+                              { code: nationality_country.code, name: nationality_country.name, flag_emoji: nationality_country.flag_emoji }
+                            elsif read_attribute(:nationality).present?
+                              read_attribute(:nationality) # fallback to string for backward compat
+                            end
+      payload.merge!(bio: bio, nationality: nationality_payload, languages: languages,
                      years_experience: years_experience, website: website,
                      social_links: social_links)
     end

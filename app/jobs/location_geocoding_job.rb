@@ -25,6 +25,11 @@ class LocationGeocodingJob < ApplicationJob
       return unless location.geocoding_job_applicable?(expected_fingerprint)
 
       if result
+        country_id = nil
+        if result.country_code.present?
+          country = Country.find_by(code: result.country_code.upcase)
+          country_id = country.id if country
+        end
         location.update!(
           latitude: result.latitude,
           longitude: result.longitude,
@@ -32,6 +37,7 @@ class LocationGeocodingJob < ApplicationJob
           locality: location.locality.presence || result.locality,
           administrative_area: location.administrative_area.presence || result.administrative_area,
           country_code: location.country_code.presence || result.country_code,
+          country_id: country_id,
           geocoding_status: "resolved",
           coordinate_source: result.provider,
           source_reference: result.provider_reference

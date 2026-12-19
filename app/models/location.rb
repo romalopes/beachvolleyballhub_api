@@ -12,6 +12,7 @@ class Location < ApplicationRecord
   belongs_to :proposed_by_account, class_name: "Account", optional: true
   belongs_to :verified_by_account, class_name: "Account", optional: true
   belongs_to :merged_into, class_name: "Location", optional: true
+  belongs_to :country, class_name: "Country", optional: true
 
   has_many :aliases, class_name: "LocationAlias", dependent: :destroy, inverse_of: :location
   has_many :courts, dependent: :restrict_with_error
@@ -36,6 +37,7 @@ class Location < ApplicationRecord
 
   before_validation :set_normalized_name
   before_validation :synchronize_lifecycle
+  before_save :sync_country_code_from_country
 
   validates :name, presence: true, length: { maximum: 160 }
   validates :normalized_name, presence: true
@@ -170,6 +172,11 @@ class Location < ApplicationRecord
       locality: locality,
       administrative_area: administrative_area,
       country_code: country_code,
+      country: country && {
+        code: country.code,
+        name: country.name,
+        flag_emoji: country.flag_emoji
+      },
       timezone: timezone,
       latitude: latitude,
       longitude: longitude,
@@ -211,5 +218,10 @@ class Location < ApplicationRecord
     return if verified_at.present? && (verified_by_account_id.present? || source.present?)
 
     errors.add(:verification_status, "requires verification provenance and time")
+  end
+
+  # Keep country_code in sync with country association for backward compat
+  def sync_country_code_from_country
+    self.country_code = country&.code if country_id_changed?
   end
 end

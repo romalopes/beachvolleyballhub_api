@@ -278,6 +278,11 @@ module Api
           locality: location.locality,
           administrative_area: location.administrative_area,
           country_code: location.country_code,
+          country: location.country && {
+            code: location.country.code,
+            name: location.country.name,
+            flag_emoji: location.country.flag_emoji
+          },
           latitude: location.latitude,
           longitude: location.longitude,
           distance_km: location.distance_km.to_f.round(1),
@@ -345,6 +350,11 @@ module Api
               location.locality = result.locality || location.locality
               location.administrative_area = result.administrative_area || location.administrative_area
               location.country_code = result.country_code || location.country_code
+              # Also set country_id from the country_code for the new association
+              if result.country_code.present?
+                country = Country.find_by(code: result.country_code.upcase)
+                location.country_id = country.id if country
+              end
               location.coordinate_source = result.provider
               location.source_reference = result.provider_reference
               location.geocoding_status = "resolved"

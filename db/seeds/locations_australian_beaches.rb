@@ -18,8 +18,8 @@ location_data = [
     locality: "Manly",
     administrative_area: "NSW",
     country_code: "AU",
-    latitude: -33.797,
-    longitude: 151.2868,
+    latitude: -33.796434,
+    longitude: 151.288227,
     notes: "Iconic northern beaches surf spot, hub for NBVA and Manly beach volleyball.",
   },
   {
@@ -416,7 +416,7 @@ location_data.each do |attrs|
     loc.verified_at = Time.current
     loc.normalized_name = Location.normalize_name(attrs[:name])
     loc.formatted_address = "#{attrs[:name]}, #{attrs[:locality]}, #{attrs[:administrative_area]}, Australia"
-    loc.country_code = attrs[:country_code]
+    loc.country = Country.find_by(code: attrs[:country_code])
     loc.latitude = attrs[:latitude]
     loc.longitude = attrs[:longitude]
     loc.internal_notes = notes

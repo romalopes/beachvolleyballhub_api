@@ -89,12 +89,19 @@ class Api::V1::Me::PublicProfilesController < Api::V1::PublicProfilesController
     return ActionController::Parameters.new if source.blank?
 
     permitted = source.permit(
-      :display_name, :bio, :nationality, :languages, :years_experience,
+      :display_name, :bio, :nationality, :nationality_id, :languages, :years_experience,
       :website, :profile_visibility, section_visibility: {}, social_links: {}
     )
     if permitted[:section_visibility].is_a?(ActionController::Parameters)
       permitted[:section_visibility] = permitted[:section_visibility].to_unsafe_h
     end
+
+    # If nationality (country code) is provided, look up the Country and set nationality_id
+    if permitted[:nationality].present? && permitted[:nationality_id].blank?
+      country = Country.find_by(code: permitted[:nationality].upcase)
+      permitted[:nationality_id] = country.id if country
+    end
+
     permitted
   end
 end

@@ -76,6 +76,7 @@ class Organisation < ApplicationRecord
   belongs_to :parent_organisation, class_name: "Organisation", optional: true
   belongs_to :created_by_account, class_name: "Account", optional: true
   belongs_to :default_location, class_name: "Location", optional: true
+  belongs_to :represented_country, class_name: "Country", optional: true
 
   # The first attachment in this application. The storage service was already
   # configured but never installed, so this is what the Active Storage tables
@@ -240,7 +241,8 @@ class Organisation < ApplicationRecord
   # is what keeps an international body headquartered in Switzerland from
   # presenting as Swiss.
   def directory_country_code
-    represented_country_code.presence ||
+    represented_country&.code.presence ||
+      represented_country_code.presence ||
       (classification == "independent" ? default_location&.country_code : nil)
   end
 

@@ -975,6 +975,15 @@ module Api
           # Resolved server-side so Plan 2 never re-derives it: explicit represented
           # country first, then the default location's country for independents.
           country_code: organisation.directory_country_code,
+          country: organisation.represented_country && {
+            code: organisation.represented_country.code,
+            name: organisation.represented_country.name,
+            flag_emoji: organisation.represented_country.flag_emoji
+          } || (organisation.directory_country_code && (c = Country.find_by(code: organisation.directory_country_code)) && {
+            code: c.code,
+            name: c.name,
+            flag_emoji: c.flag_emoji
+          }),
           locality: location&.locality,
           can_edit: organisation.can_edit_flag(editable_organisation_ids, editable_all?),
           can_delete: organisation.deletable_with_counts?(child_counts, membership_counts)
@@ -1083,7 +1092,7 @@ module Api
           :default_location_id, :website,
           # Directory classification and represented country (issue #288): where the
           # record appears in the shared directory and which country group claims it.
-          :classification, :represented_country_code,
+          :classification, :represented_country_code, :represented_country_id,
           # The join policy: who a self-service `join` writes for this club. Editing
           # it rides the same gate as editing the record — the club's own officers —
           # rather than admin-only, because "how people join us" is the club's business.
@@ -1109,6 +1118,7 @@ module Api
         # edits (issue #288: classification rules live in one place).
         permitted.delete(:classification) unless Current.user&.admin?
         permitted.delete(:represented_country_code) unless Current.user&.admin?
+        permitted.delete(:represented_country_id) unless Current.user&.admin?
         permitted
       end
 

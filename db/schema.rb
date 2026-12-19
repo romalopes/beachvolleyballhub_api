@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_011011) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -96,7 +96,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "social_links", default: {}, null: false
+    t.bigint "nationality_id"
     t.index ["account_id"], name: "index_account_profiles_on_account_id", unique: true
+    t.index ["nationality_id"], name: "index_account_profiles_on_nationality_id"
     t.check_constraint "profile_visibility::text = ANY (ARRAY['public'::character varying, 'private'::character varying]::text[])", name: "account_profiles_visibility"
   end
 
@@ -718,6 +720,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.check_constraint "status::text = ANY (ARRAY['unread'::character varying, 'read'::character varying, 'archived'::character varying]::text[])", name: "contact_messages_status"
   end
 
+  create_table "countries", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "code", limit: 2, null: false
+    t.string "continent", null: false
+    t.string "flag_emoji"
+    t.boolean "is_bvb_country", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_countries_on_code", unique: true
+    t.index ["is_bvb_country"], name: "index_countries_on_is_bvb_country"
+    t.index ["name"], name: "index_countries_on_name", unique: true
+    t.check_constraint "code::text ~ '^[A-Z]{2}$'::text", name: "countries_code_iso_alpha_2"
+  end
+
   create_table "courts", force: :cascade do |t|
     t.bigint "location_id", null: false
     t.string "name", null: false
@@ -913,6 +929,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.datetime "updated_at", null: false
     t.string "slug", null: false
     t.boolean "is_place_to_play", default: false, null: false
+    t.bigint "country_id"
+    t.index ["country_id"], name: "index_locations_on_country_id"
     t.index ["locality", "administrative_area", "country_code"], name: "index_locations_on_locality_scope"
     t.index ["merged_into_id"], name: "index_locations_on_merged_into_id"
     t.index ["normalized_name"], name: "index_locations_on_normalized_name"
@@ -1046,6 +1064,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.string "website"
     t.string "classification"
     t.string "represented_country_code", limit: 2
+    t.bigint "represented_country_id"
     t.index "lower((name)::text)", name: "index_organisations_on_lower_name", unique: true
     t.index ["acronym"], name: "index_organisations_on_acronym"
     t.index ["classification"], name: "index_organisations_on_classification"
@@ -1054,6 +1073,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
     t.index ["organisation_type"], name: "index_organisations_on_organisation_type"
     t.index ["parent_organisation_id"], name: "index_organisations_on_parent_organisation_id"
     t.index ["represented_country_code"], name: "index_organisations_on_represented_country_code"
+    t.index ["represented_country_id"], name: "index_organisations_on_represented_country_id"
     t.index ["slug"], name: "index_organisations_on_slug", unique: true
     t.index ["status"], name: "index_organisations_on_status"
     t.index ["website"], name: "index_organisations_on_website"
@@ -1797,6 +1817,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   add_foreign_key "account_locations", "accounts"
   add_foreign_key "account_locations", "locations"
   add_foreign_key "account_profiles", "accounts"
+  add_foreign_key "account_profiles", "countries", column: "nationality_id"
   add_foreign_key "accounts", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -1884,6 +1905,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   add_foreign_key "location_aliases", "locations"
   add_foreign_key "locations", "accounts", column: "proposed_by_account_id"
   add_foreign_key "locations", "accounts", column: "verified_by_account_id"
+  add_foreign_key "locations", "countries"
   add_foreign_key "locations", "locations", column: "merged_into_id"
   add_foreign_key "log_objects", "logs"
   add_foreign_key "notification_preferences", "accounts", on_delete: :cascade
@@ -1894,6 +1916,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   add_foreign_key "organisation_memberships", "accounts"
   add_foreign_key "organisation_memberships", "organisations"
   add_foreign_key "organisations", "accounts", column: "created_by_account_id"
+  add_foreign_key "organisations", "countries", column: "represented_country_id"
   add_foreign_key "organisations", "locations", column: "default_location_id"
   add_foreign_key "organisations", "organisations", column: "parent_organisation_id"
   add_foreign_key "player_claims", "accounts", column: "claimant_account_id"
