@@ -34,6 +34,17 @@ module Api
           AppSetting.set!(:bank_bsb, settings[:bank_bsb]) if settings.key?(:bank_bsb)
           AppSetting.set!(:bank_account, settings[:bank_account]) if settings.key?(:bank_account)
 
+          if settings.key?(:allowed_appearances)
+            requested = Array(settings[:allowed_appearances]).map { |v| v.to_s.strip }.reject(&:blank?)
+            invalid = requested - AppSetting::APPEARANCE_PREFERENCES
+            if requested.empty? || invalid.any?
+              return render json: {
+                error: "allowed_appearances must be a non-empty subset of #{AppSetting::APPEARANCE_PREFERENCES.join(', ')}"
+              }, status: :unprocessable_entity
+            end
+            AppSetting.set!(:allowed_appearances, AppSetting.normalize_appearances(requested).join(","))
+          end
+
           render json: configuration_json
         rescue ActiveRecord::RecordInvalid => e
           render json: { error: e.record.errors.full_messages.join(", ") },
@@ -47,7 +58,8 @@ module Api
         # (used by tests) and "use_test_email" (sent by the React SPA).
         def configuration_params
           params.permit(:logs_saved_to_database, :test, :use_test_email, :test_email,
-                        :bank_name, :bank_account_name, :bank_bsb, :bank_account)
+                        :bank_name, :bank_account_name, :bank_bsb, :bank_account,
+                        allowed_appearances: [])
         end
 
         def configuration_json
@@ -58,7 +70,8 @@ module Api
             bank_name: AppSetting.bank_name,
             bank_account_name: AppSetting.bank_account_name,
             bank_bsb: AppSetting.bank_bsb,
-            bank_account: AppSetting.bank_account
+            bank_account: AppSetting.bank_account,
+            allowed_appearances: AppSetting.allowed_appearances
           }
         end
       end

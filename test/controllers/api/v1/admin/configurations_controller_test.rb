@@ -76,4 +76,30 @@ class Api::V1::Admin::ConfigurationsControllerTest < ActionDispatch::Integration
     assert_equal [ "romalopes@yahoo.com.br" ], email.to
     assert_match(/\[TEST\]/, email.subject)
   end
+
+  test "configuration exposes all allowed appearances by default" do
+    sign_in_as(@admin)
+    get "/api/v1/admin/configuration"
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal %w[light dark system automatic], body["allowed_appearances"]
+  end
+
+  test "admin can restrict allowed appearances to a subset" do
+    sign_in_as(@admin)
+    patch "/api/v1/admin/configuration", params: { allowed_appearances: [ "light" ] }
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal [ "light" ], body["allowed_appearances"]
+    assert_equal [ "light" ], AppSetting.allowed_appearances
+  end
+
+  test "restricting allowed appearances rejects an empty or unknown subset" do
+    sign_in_as(@admin)
+    patch "/api/v1/admin/configuration", params: { allowed_appearances: [] }
+    assert_response :unprocessable_entity
+    patch "/api/v1/admin/configuration", params: { allowed_appearances: [ "neon" ] }
+    assert_response :unprocessable_entity
+    assert_equal %w[light dark system automatic], AppSetting.allowed_appearances
+  end
 end

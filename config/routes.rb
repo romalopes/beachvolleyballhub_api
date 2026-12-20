@@ -95,6 +95,10 @@ Rails.application.routes.draw do
       get "health", to: "health#index"
       get "health/detailed", to: "health#detailed"
 
+      # Public read of the appearance preferences users may select (admin
+      # curates the allowed subset on the Configuration page).
+      get "appearance", to: "appearance#show"
+
       # Weather endpoint
       get "weather", to: "weather#show"
 
