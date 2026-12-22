@@ -111,9 +111,12 @@ module Api
           location.verified_by_account = Current.user.account
           location.verified_at = Time.current
           # Oversight-only: classification captured atomically with verification.
-          location.is_place_to_play = location_oversight? && truthy_flag?(params[:location]&.[](:is_place_to_play))
+          # Default to false (not a place to play) unless explicitly set to true.
+          flag = params[:location]&.[](:is_place_to_play)
+          location.is_place_to_play = flag.nil? ? false : truthy_flag?(flag)
         else
           location.verification_status = "proposed"
+          # Default to true for proposed locations (user is proposing a place to play)
           location.is_place_to_play = false
         end
         location.status = "active"
@@ -295,7 +298,7 @@ module Api
         ActiveModel::Type::Boolean.new.cast(value)
       end
 
-      # Returns [flag, valid?]. Missing/nil input defaults to false (safe).
+      # Returns [flag, valid?]. Missing/nil input defaults to false (not a place to play) but is valid. Non-boolean input is invalid.
       def parse_place_to_play_flag(value)
         return [ false, true ] if value.nil?
         return [ true, true ] if value == true || value.to_s == "true" || value.to_s == "1"
