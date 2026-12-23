@@ -13,6 +13,11 @@
 #                      notification to the address defined in "test_email".
 #   "test_email"     — the recipient address for test-mode notifications.
 class AppSetting < ApplicationRecord
+  # The appearance preferences a user may pick. The admin controls which of
+  # these are allowed via the "allowed_appearances" setting; the SPA enforces
+  # the subset (see the theme resolver). Kept here as the canonical order.
+  APPEARANCE_PREFERENCES = %w[light dark system automatic].freeze
+
   # Defaults used when a key has never been persisted.
   DEFAULTS = {
     "logs_enabled" => true,
@@ -24,6 +29,9 @@ class AppSetting < ApplicationRecord
     # Comma-separated Account ids that receive "new analysis request" style
     # notifications (IDENTITY-265). Empty until an admin configures the crew.
     "analysis_request_crew_account_ids" => "",
+    # Appearance preferences users may select (comma-separated subset of
+    # APPEARANCE_PREFERENCES). Admin-controlled via the Configuration page.
+    "allowed_appearances" => APPEARANCE_PREFERENCES.join(","),
     # Bank account details for invoice payments (IDENTITY-265).
     # Fall back to ENV for initial deploy; admins can override via the
     # Configuration page without redeploying.
@@ -53,6 +61,27 @@ class AppSetting < ApplicationRecord
 
   def self.public_profiles_enabled?
     boolean("public_profiles_enabled")
+  end
+
+  # Appearance preferences the admin allows users to select, in canonical order.
+  # Falls back to every preference when unset, empty, or only invalid values
+  # were stored, so the appearance control is never left with nothing to pick.
+  def self.allowed_appearances
+    normalize_appearances(string("allowed_appearances"))
+  end
+
+  # Normalises an array or comma-separated list into a canonical, de-duplicated
+  # subset of APPEARANCE_PREFERENCES. Returns all preferences when the input
+  # yields none (defensive fallback).
+  def self.normalize_appearances(values)
+    raw =
+      if values.is_a?(Array)
+        values.map { |v| v.to_s.strip }
+      else
+        values.to_s.split(",").map(&:strip)
+      end
+    chosen = APPEARANCE_PREFERENCES.select { |pref| raw.include?(pref) }
+    chosen.empty? ? APPEARANCE_PREFERENCES.dup : chosen
   end
 
   # Test-mode toggle: when true, every saved audit log triggers an email

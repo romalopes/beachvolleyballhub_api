@@ -7,10 +7,10 @@ module Weather
     DIRECTION_PENALTIES = { "neutral" => 0, "bad" => -10, "very_bad" => -20 }.freeze
 
     CONDITIONS = {
-      temperature: { min_c: 5.0, ideal_min_c: 10.0, ideal_max_c: 28.0, max_c: 40.0 },
+      temperature: { min_c: 5.0, ideal_min_c: 10.0, ideal_max_c: 28.0, max_c: 28.0 },
       wind: { ideal_max_kph: 10.0, comfortable_max_kph: 30.0, high_kph: 35.0 },
       rain: { preferred_max_percent: 20.0, comfortable_max_percent: 70.0, high_percent: 80.0 },
-      uv: { preferred_max: 3.0, comfortable_max: 10.0, high: 10.0 },
+      uv: { preferred_max: 3.0, comfortable_max: 11.0, high: 10.0 },
       humidity: { preferred_max_percent: 60.0, comfortable_max_percent: 90.0, high_percent: 90.0 }
     }.freeze
 

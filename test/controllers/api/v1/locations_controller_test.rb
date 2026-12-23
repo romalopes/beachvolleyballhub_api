@@ -14,7 +14,8 @@ class Api::V1::LocationsControllerTest < ActionDispatch::IntegrationTest
       verified_at: Time.current,
       source: "test",
       latitude: -33.9205,
-      longitude: 151.2552
+      longitude: 151.2552,
+      is_place_to_play: false
     )
   end
 
@@ -235,14 +236,14 @@ class Api::V1::LocationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal false, proposal.reload.is_place_to_play
   end
 
-  test "verify without the flag defaults to false" do
+  test "verify without the flag defaults to true" do
     proposal = Location.create!(name: "Default Beach")
     sign_in_as(@admin)
 
     post verify_api_v1_location_path(proposal)
 
     assert_response :success
-    assert_equal false, proposal.reload.is_place_to_play
+    assert_equal true, proposal.reload.is_place_to_play
   end
 
   test "verify with nested location param also works" do
@@ -264,7 +265,8 @@ class Api::V1::LocationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     proposal.reload
     assert_equal "proposed", proposal.verification_status
-    assert_equal false, proposal.is_place_to_play
+    # Default is now true, so the proposal retains its default value
+    assert_equal true, proposal.is_place_to_play
   end
 
   test "ordinary users cannot set the flag through create" do
@@ -276,7 +278,8 @@ class Api::V1::LocationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     location = Location.find(response.parsed_body.dig("location", "id"))
-    assert_equal false, location.is_place_to_play
+    # Default for proposed locations is now true, and ordinary users' flag is ignored
+    assert_equal true, location.is_place_to_play
     assert_equal "proposed", location.verification_status
   end
 
