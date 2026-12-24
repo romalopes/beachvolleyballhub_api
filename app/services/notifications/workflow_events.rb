@@ -331,6 +331,51 @@ module Notifications
       )
     end
 
+    # ----- Messaging events (IDENTITY-291) -------------------------------------
+
+    # A new private message reaches only the OTHER participant; the sender is
+    # never told about their own message (plan §6.6). The event key carries the
+    # message id, so a replay of the same send cannot create a second row.
+    def message_created(message)
+      conversation = message.conversation
+      recipients = conversation.conversation_participants
+                               .where.not(account_id: message.sender_id)
+                               .includes(:account).map(&:account).compact
+
+      return if recipients.empty?
+
+      Notifications::Publisher.publish(
+        recipients: recipients,
+        event_type: "message.received",
+        event_key: "conversation:#{conversation.id}:message:#{message.id}",
+        title: "New message",
+        message: "#{message.sender.full_name} sent you a message.",
+        actor: message.sender,
+        notifiable: message,
+        target_path: "/messages/#{conversation.id}",
+        target_label: message.sender.full_name
+      )
+    end
+
+    # A published group announcement reaches the recipients the fan-out job
+    # resolved at delivery time — current active members, re-checked when the
+    # job runs, so somebody who left between publish and delivery is never
+    # notified (plan §4.4). The key carries the announcement id, making the
+    # fan-out idempotent across job retries.
+    def group_announcement_published(announcement, recipients:)
+      Notifications::Publisher.publish(
+        recipients: recipients,
+        event_type: "group.announcement",
+        event_key: "group:#{announcement.group_id}:announcement:#{announcement.id}",
+        title: "New announcement",
+        message: "#{announcement.author.full_name} posted in #{announcement.group.name}.",
+        actor: announcement.author,
+        notifiable: announcement,
+        target_path: "/groups/#{announcement.group_id}",
+        target_label: announcement.group.name
+      )
+    end
+
     # Helpers below are module functions like every other rule in this module:
     # `private` would silently drop them from the module_function set.
     #

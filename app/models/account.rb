@@ -22,6 +22,17 @@ class Account < ApplicationRecord
     has_many :analysis_requests, dependent: :restrict_with_error
     has_many :videos, through: :user
 
+  # Messaging (IDENTITY-291). Participation rows are the account's own state and
+  # go with it; sent messages and authored announcements are shared history the
+  # other side still sees, so they restrict deletion rather than cascade.
+  has_many :conversation_participants, dependent: :destroy
+  has_many :conversations, through: :conversation_participants
+  has_many :sent_messages, class_name: "Message", foreign_key: :sender_id,
+                           dependent: :restrict_with_error, inverse_of: :sender
+  has_many :authored_group_announcements, class_name: "GroupAnnouncement",
+           foreign_key: :author_id, dependent: :restrict_with_error,
+           inverse_of: :author
+
   # In-app notifications addressed to this account, and its channel switches.
   # A preference row is optional: its absence means the column defaults.
   has_many :notifications, dependent: :destroy

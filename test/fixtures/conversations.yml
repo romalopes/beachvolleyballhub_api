@@ -1,0 +1,11 @@
+# Private one-to-one conversations (IDENTITY-291).
+#
+# The canonical participant pair is stored as plain columns (no associations),
+# so the fixture computes the LEAST/GREATEST ids explicitly to satisfy the
+# `conversations_account_a_is_least` check constraint.
+alice_bruno:
+  account_a_id: <%= [ActiveRecord::FixtureSet.identify(:one), ActiveRecord::FixtureSet.identify(:two)].min %>
+  account_b_id: <%= [ActiveRecord::FixtureSet.identify(:one), ActiveRecord::FixtureSet.identify(:two)].max %>
+  last_message_at: <%= 5.minutes.ago %>
+  created_at: <%= 1.day.ago %>
+  updated_at: <%= 5.minutes.ago %>

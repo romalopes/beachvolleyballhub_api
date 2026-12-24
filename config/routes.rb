@@ -434,7 +434,32 @@ Rails.application.routes.draw do
           post "memberships/:membership_id/approve", action: :approve_member, as: :approve_membership
           post "memberships/:membership_id/reject", action: :reject_member, as: :reject_membership
         end
+
+        # Group announcements (IDENTITY-291): owner-published, read by members,
+        # no replies. Publishing authorization lives in the API, not the UI.
+        resources :announcements, only: %i[index create], controller: "group_announcements"
       end
+
+      # Owner/author actions on a single announcement (nested list/publish above).
+      resources :group_announcements, only: %i[update destroy]
+
+      # Private one-to-one messaging (IDENTITY-291). Read access is scoped to the
+      # caller's participation inside the controllers; `mark_read` records the
+      # per-participant read position that drives unread counts.
+      resources :conversations, only: %i[index create show] do
+        collection do
+          # One COUNT for the navigation badge across all conversations.
+          get :unread_total
+          # Find conversation by the other participant's slug
+          get :by_slug, path: "by_slug/:slug", action: "show_by_slug"
+        end
+        member do
+          patch :mark_read
+        end
+        resources :messages, only: %i[index create], controller: "conversation_messages"
+      end
+      # Edit / soft-delete a single message (sender-only; see MessagesController).
+      resources :messages, only: %i[update destroy]
 
       resources :training_sessions
 

@@ -68,6 +68,10 @@ module Api
       # name/username search; with a blank term it returns a paginated, randomly
       # ordered page of eligible accounts so the Discover People page is never
       # empty. Returns eligible accounts with public profiles only.
+      #
+      # When `friend_only=true` and the user is authenticated, only returns
+      # accounts that have an accepted friendship with the current user.
+      # Used by the messaging feature to find friends to message.
       def member_search
         return render json: { data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } } unless AppSetting.public_profiles_enabled?
 
@@ -78,6 +82,19 @@ module Api
 
         # Build base scope: accounts with public profiles, excluding unclaimed/staff roster accounts
         base_scope = discoverable_accounts_scope
+
+        # Apply friendship filter if requested and user is authenticated
+        friend_only = ActiveModel::Type::Boolean.new.cast(params[:friend_only])
+        if friend_only && current_account
+          # Resolve the current user's accepted friends in both directions and
+          # keep only those accounts. Two simple indexed queries beat a CASE
+          # subquery here: no bind-parameter edge cases, no raw SQL fragments.
+          sent_friend_ids = Friendship.where(requester_account_id: current_account.id, status: "accepted").pluck(:recipient_account_id)
+          received_friend_ids = Friendship.where(recipient_account_id: current_account.id, status: "accepted").pluck(:requester_account_id)
+          friend_account_ids = (sent_friend_ids + received_friend_ids).uniq
+
+          base_scope = base_scope.where(id: friend_account_ids)
+        end
 
         # Apply search filter (discovery mode shows all eligible accounts)
         search_scope = base_scope

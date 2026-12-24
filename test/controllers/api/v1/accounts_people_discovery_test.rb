@@ -133,6 +133,57 @@ class Api::V1::AccountsPeopleDiscoveryTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  # ---------------------------------------------------------------------------
+  # friend_only filter (IDENTITY-291 messaging)
+  # ---------------------------------------------------------------------------
+
+  test "member_search with friend_only=true returns only accepted friends" do
+    friend = create_discoverable_account(email: "friend@example.com")
+    stranger = create_discoverable_account(email: "stranger@example.com")
+    Friendship.create!(requester_account: @viewer, recipient_account: friend, status: "accepted")
+
+    get "/api/v1/accounts/member_search", params: { q: "Player", friend_only: "true" }
+
+    assert_response :success
+    body = JSON.parse(response.body)
+    ids = body["data"].map { |account| account["id"] }
+
+    assert_includes ids, friend.id, "an accepted friend must be returned"
+    assert_not_includes ids, stranger.id, "a non-friend must not be returned"
+  end
+
+  test "member_search with friend_only=true returns friends found via reverse direction" do
+    friend = create_discoverable_account(email: "reverse-friend@example.com")
+    Friendship.create!(requester_account: friend, recipient_account: @viewer, status: "accepted")
+
+    get "/api/v1/accounts/member_search", params: { q: "New", friend_only: "true" }
+
+    assert_response :success
+    ids = JSON.parse(response.body)["data"].map { |account| account["id"] }
+    assert_includes ids, friend.id, "a friendship created by the other side counts too"
+  end
+
+  test "member_search with friend_only=true excludes pending requests" do
+    pending = create_discoverable_account(email: "pending@example.com")
+    Friendship.create!(requester_account: @viewer, recipient_account: pending, status: "pending")
+
+    get "/api/v1/accounts/member_search", params: { q: "New", friend_only: "true" }
+
+    assert_response :success
+    ids = JSON.parse(response.body)["data"].map { |account| account["id"] }
+    assert_not_includes ids, pending.id, "a pending request is not an accepted friendship"
+  end
+
+  test "member_search with friend_only=true returns nothing for an account with no friends" do
+    loner = create_discoverable_account(email: "loner@example.com")
+    sign_in_as(loner.user)
+
+    get "/api/v1/accounts/member_search", params: { q: "Player", friend_only: "true" }
+
+    assert_response :success
+    assert_empty JSON.parse(response.body)["data"], "no friends means no friend-search results"
+  end
+
   test "suggestions falls back for an authenticated user without an account" do
     sign_out
     sign_in_as(users(:four)) # fixture user with no Account

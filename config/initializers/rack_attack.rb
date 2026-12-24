@@ -128,6 +128,35 @@ Rack::Attack.throttle('guest analysis message', limit: 30, period: 1.hour) do |r
   req.ip
 end
 
+# Private messaging (IDENTITY-291).
+#
+# Message bodies are user content, so the throttle keys on the bearer token
+# (or IP when absent), never on anything in the body. The limits are generous
+# for a real conversation — a chatty user sends a few messages a minute — but
+# cheap enough to stop a script from turning sends or conversation starts into
+# a notification cannon.
+MESSAGING_SEND_PATH = %r{\A/api/v1/conversations/\d+/messages\z}
+MESSAGING_START_PATH = '/api/v1/conversations'
+ANNOUNCEMENT_PUBLISH_PATH = %r{\A/api/v1/groups/[^/]+/announcements\z}
+
+Rack::Attack.throttle('messaging send', limit: 60, period: 1.minute) do |req|
+  next unless req.post? && req.path.match?(MESSAGING_SEND_PATH)
+
+  req.env['HTTP_AUTHORIZATION'].presence || req.ip
+end
+
+Rack::Attack.throttle('messaging conversation start', limit: 20, period: 1.minute) do |req|
+  next unless req.post? && req.path == MESSAGING_START_PATH
+
+  req.env['HTTP_AUTHORIZATION'].presence || req.ip
+end
+
+Rack::Attack.throttle('announcement publish', limit: 10, period: 1.minute) do |req|
+  next unless req.post? && req.path.match?(ANNOUNCEMENT_PUBLISH_PATH)
+
+  req.env['HTTP_AUTHORIZATION'].presence || req.ip
+end
+
 # Whitelist specific IPs (e.g., internal services, CI/CD)
 # Note: 'whitelist' is deprecated in Rack::Attack 6.x; using conditional skip instead
 # or see https://github.com/rack/rack-attack/blob/master/lib/rack/attack/utils.rb

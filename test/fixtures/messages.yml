@@ -1,0 +1,12 @@
+# Text messages in the fixture conversation. Ordering is created_at-then-id.
+hello_from_alice:
+  conversation: alice_bruno
+  sender: one
+  body: "Hello Bruno, see you at training?"
+  created_at: <%= 10.minutes.ago %>
+
+reply_from_bruno:
+  conversation: alice_bruno
+  sender: two
+  body: "Yes, Saturday 9am works."
+  created_at: <%= 5.minutes.ago %>

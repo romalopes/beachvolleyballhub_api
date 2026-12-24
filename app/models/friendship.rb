@@ -47,6 +47,10 @@ class Friendship < ApplicationRecord
       between(one, other).active
     end
 
+    def accepted_between(one, other)
+      between(one, other).accepted.exists?
+    end
+
     def pending_between(one, other)
       between(one, other).pending
     end

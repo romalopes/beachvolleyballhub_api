@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -720,6 +720,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
     t.check_constraint "status::text = ANY (ARRAY['unread'::character varying, 'read'::character varying, 'archived'::character varying]::text[])", name: "contact_messages_status"
   end
 
+  create_table "conversation_participants", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "account_id", null: false
+    t.datetime "last_read_at"
+    t.datetime "archived_at"
+    t.datetime "muted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "last_read_at"], name: "index_conversation_participants_on_account_and_last_read"
+    t.index ["conversation_id", "account_id"], name: "index_conversation_participants_on_conversation_and_account", unique: true
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.datetime "last_message_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.bigint "account_a_id"
+    t.bigint "account_b_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_a_id", "account_b_id"], name: "index_conversations_on_canonical_participant_pair", unique: true, where: "((account_a_id IS NOT NULL) AND (account_b_id IS NOT NULL))"
+    t.index ["account_a_id"], name: "index_conversations_on_account_a_id"
+    t.index ["account_b_id"], name: "index_conversations_on_account_b_id"
+    t.index ["last_message_at"], name: "index_conversations_on_last_message_at"
+    t.check_constraint "account_a_id < account_b_id", name: "conversations_account_a_is_least"
+  end
+
   create_table "countries", force: :cascade do |t|
     t.string "name", null: false
     t.string "code", limit: 2, null: false
@@ -842,6 +867,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
     t.check_constraint "account_b_id = GREATEST(requester_account_id, recipient_account_id)", name: "friendships_account_b_is_greatest"
     t.check_constraint "requester_account_id <> recipient_account_id", name: "friendships_no_self_friendship"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'ended'::character varying]::text[])", name: "friendships_status_check"
+  end
+
+  create_table "group_announcements", force: :cascade do |t|
+    t.bigint "group_id", null: false
+    t.bigint "author_id", null: false
+    t.text "body", null: false
+    t.datetime "edited_at"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_group_announcements_on_author_id"
+    t.index ["group_id", "created_at"], name: "index_group_announcements_on_group_and_created_at"
+    t.check_constraint "char_length(body) <= 4000", name: "group_announcements_body_length_limit"
   end
 
   create_table "group_memberships", force: :cascade do |t|
@@ -974,6 +1012,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
     t.index ["request_id"], name: "index_logs_on_request_id"
     t.index ["user_id", "created_at"], name: "index_logs_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_logs_on_user_id"
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "sender_id", null: false
+    t.text "body", null: false
+    t.datetime "edited_at"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "created_at"], name: "index_messages_on_conversation_and_created_at"
+    t.index ["sender_id"], name: "index_messages_on_sender_id"
+    t.check_constraint "char_length(body) <= 4000", name: "messages_body_length_limit"
   end
 
   create_table "notification_preferences", force: :cascade do |t|
@@ -1885,6 +1936,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
   add_foreign_key "coach_profiles", "coach_profiles", column: "merged_into_profile_id"
   add_foreign_key "coach_profiles", "users", column: "created_by_id"
   add_foreign_key "contact_details", "accounts", on_delete: :restrict
+  add_foreign_key "conversation_participants", "accounts"
+  add_foreign_key "conversation_participants", "conversations"
+  add_foreign_key "conversations", "accounts", column: "account_a_id"
+  add_foreign_key "conversations", "accounts", column: "account_b_id"
   add_foreign_key "courts", "locations"
   add_foreign_key "criteria", "assessment_categories"
   add_foreign_key "discipline_customs", "users", column: "created_by_id"
@@ -1894,6 +1949,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
   add_foreign_key "drills", "users", column: "created_by_id"
   add_foreign_key "friendships", "accounts", column: "recipient_account_id"
   add_foreign_key "friendships", "accounts", column: "requester_account_id"
+  add_foreign_key "group_announcements", "accounts", column: "author_id"
+  add_foreign_key "group_announcements", "groups"
   add_foreign_key "group_memberships", "accounts"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "groups", "locations", column: "default_location_id"
@@ -1905,6 +1962,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_020125) do
   add_foreign_key "locations", "countries"
   add_foreign_key "locations", "locations", column: "merged_into_id"
   add_foreign_key "log_objects", "logs"
+  add_foreign_key "messages", "accounts", column: "sender_id"
+  add_foreign_key "messages", "conversations"
   add_foreign_key "notification_preferences", "accounts", on_delete: :cascade
   add_foreign_key "notifications", "accounts", column: "actor_account_id", on_delete: :nullify
   add_foreign_key "notifications", "accounts", on_delete: :cascade

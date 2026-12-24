@@ -1,0 +1,12 @@
+# Per-participant state for the fixture conversation: accounts one and two are
+# the two sides of `alice_bruno`.
+alice_side:
+  conversation: alice_bruno
+  account: one
+  created_at: <%= 1.day.ago %>
+
+bruno_side:
+  conversation: alice_bruno
+  account: two
+  last_read_at: <%= 6.minutes.ago %>
+  created_at: <%= 1.day.ago %>

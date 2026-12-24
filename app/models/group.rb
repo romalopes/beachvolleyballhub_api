@@ -41,6 +41,10 @@ class Group < ApplicationRecord
   has_many :group_memberships, dependent: :destroy, inverse_of: :group
   has_many :accounts, through: :group_memberships
 
+  # Owner-published announcements (IDENTITY-291). Stored once against the group;
+  # recipients are derived from current membership at fan-out time.
+  has_many :group_announcements, dependent: :destroy
+
   # A group that has run sessions is history; deleting it is restricted so it
   # must be archived instead of leaving orphaned references.
   has_many :assessment_sessions, dependent: :restrict_with_error

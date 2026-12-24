@@ -1,0 +1,6 @@
+# Owner-published group announcements (IDENTITY-291).
+u19_training_change:
+  group: u19_squad
+  author: two
+  body: "Training moved to Saturday 9am."
+  created_at: <%= 2.hours.ago %>
