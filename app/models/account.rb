@@ -18,6 +18,10 @@ class Account < ApplicationRecord
   has_many :organisations, through: :organisation_memberships
   has_many :groups, through: :group_memberships
   has_many :tournament_follows, dependent: :destroy
+  # The organisation watchlist bookmark. A follow is not a membership — see
+  # OrganisationFollow — so it is destroyed with the account without touching
+  # the membership history other records may quote.
+  has_many :organisation_follows, dependent: :destroy
     has_many :weather_share_snapshots, dependent: :destroy
     has_many :analysis_requests, dependent: :restrict_with_error
     has_many :videos, through: :user

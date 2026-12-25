@@ -324,6 +324,12 @@ Rails.application.routes.draw do
           # Multipart: a file upload rather than JSON. Kept on its own route so
           # `update` keeps a single content-type contract.
           post :logo
+          # The personal watchlist bookmark, mirroring tournaments#follow: any
+          # signed-in account may follow an organisation, member or not. Two
+          # verbs, one path — and the DELETE names its action, since `unfollow`
+          # is not a RESTful default.
+          post :follow
+          delete :follow, to: "organisations#unfollow"
           # Membership as a sub-resource of the organisation it belongs to: the
           # account id is in the URL because one account may belong to many
           # organisations, so an account's memberships are never a single record.

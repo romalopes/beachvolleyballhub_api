@@ -1977,4 +1977,120 @@ class Api::V1::OrganisationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_match(/archived/, json["errors"].first)
   end
+
+  # --- follow (the personal watchlist bookmark) --------------------------------
+  #
+  # A follow is a bookmark, not a membership: any signed-in account may keep
+  # one, member or not, and it must never widen what the caller may do.
+
+  test "unauthenticated follow is rejected" do
+    assert_no_difference "OrganisationFollow.count" do
+      post "/api/v1/organisations/#{@fivb.id}/follow"
+    end
+
+    assert_response :unauthorized
+  end
+
+  test "a signed-in account may follow an organisation it does not belong to" do
+    # accounts(:one) is an ordinary club member — not a coach, curator or admin,
+    # and never a member of the federation above its club — so this pins both the
+    # authentication path and the training-manager bypass for the bookmark.
+    account = accounts(:one)
+    assert_empty account.organisation_memberships.where(organisation: @fivb)
+
+    sign_in_as(account.user)
+    post "/api/v1/organisations/#{@fivb.id}/follow"
+
+    assert_response :success
+    assert_equal true, json["my_following"]
+    assert_equal 1, OrganisationFollow.where(account: account, organisation: @fivb).count
+    # No roster row may appear as a side effect of bookmarking.
+    assert_no_difference "OrganisationMembership.count" do
+      post "/api/v1/organisations/#{@fivb.id}/follow"
+    end
+    # Idempotent: following twice still leaves one row.
+    assert_response :success
+    assert_equal 1, OrganisationFollow.where(account: account, organisation: @fivb).count
+  end
+
+  test "following an organisation grants no edit authority" do
+    account = accounts(:one)
+    sign_in_as(account.user)
+    post "/api/v1/organisations/#{@fivb.id}/follow"
+    assert_response :success
+
+    get "/api/v1/organisations/#{@fivb.id}"
+
+    assert_equal true, json["my_following"]
+    assert_equal false, json["can_edit"]
+    assert_equal false, json["can_manage_members"]
+    assert_equal false, json["can_approve_members"]
+  end
+
+  test "unfollowing removes the bookmark and is idempotent" do
+    account = accounts(:one)
+    sign_in_as(account.user)
+    OrganisationFollow.create!(account: account, organisation: @fivb)
+
+    delete "/api/v1/organisations/#{@fivb.id}/follow"
+    assert_response :no_content
+    assert_nil OrganisationFollow.find_by(account: account, organisation: @fivb)
+
+    delete "/api/v1/organisations/#{@fivb.id}/follow"
+    assert_response :no_content
+  end
+
+  test "unauthenticated unfollow is rejected" do
+    delete "/api/v1/organisations/#{@fivb.id}/follow"
+
+    assert_response :unauthorized
+  end
+
+  test "a signed-in user with no account cannot follow" do
+    curator = users(:four) # curator has no account
+    assert_nil curator.account
+
+    sign_in_as(curator)
+    post "/api/v1/organisations/#{@fivb.id}/follow"
+
+    assert_response :unprocessable_entity
+    assert_match(/Account required/, json["errors"].first)
+    assert_not OrganisationFollow.exists?
+  end
+
+  test "the tree index stamps my_following for the caller" do
+    account = accounts(:one)
+    OrganisationFollow.create!(account: account, organisation: @fivb)
+    sign_in_as(account.user)
+
+    get "/api/v1/organisations", params: { tree: "1" }
+
+    assert_response :success
+    rows = json["data"].index_by { |row| row["id"] }
+    assert_equal true, rows[@fivb.id]["my_following"]
+    assert_equal false, rows[@australia.id]["my_following"]
+  end
+
+  test "anonymous callers see my_following false on every row" do
+    OrganisationFollow.create!(account: accounts(:one), organisation: @fivb)
+
+    get "/api/v1/organisations", params: { tree: "1" }
+
+    assert_response :success
+    assert json["data"].all? { |row| row["my_following"] == false }
+  end
+
+  test "show stamps my_following for the caller" do
+    account = accounts(:one)
+    sign_in_as(account.user)
+
+    get "/api/v1/organisations/#{@fivb.id}"
+    assert_response :success
+    assert_equal false, json["my_following"]
+
+    OrganisationFollow.create!(account: account, organisation: @fivb)
+    get "/api/v1/organisations/#{@fivb.id}"
+    assert_response :success
+    assert_equal true, json["my_following"]
+  end
 end

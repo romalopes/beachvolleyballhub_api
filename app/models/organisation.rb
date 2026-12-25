@@ -91,6 +91,10 @@ class Organisation < ApplicationRecord
   has_many :organisation_locations, dependent: :destroy
   has_many :locations, through: :organisation_locations
   has_many :tournaments, foreign_key: :organisation_id, dependent: :restrict_with_error
+  # The watchlist bookmarks, mirroring Tournament#follows. Thin on purpose — a
+  # follow is not a membership, carries no history, and is destroyed with the
+  # organisation rather than ever blocking its deletion. See OrganisationFollow.
+  has_many :follows, class_name: "OrganisationFollow", dependent: :destroy
   # `members` means *current* members. Going through the raw association would
   # include accounts who had left, so "is this account one of ours?" would keep
   # answering yes after they resigned — the ended rows stay for history, and this
@@ -340,6 +344,17 @@ class Organisation < ApplicationRecord
     editable_ids.include?(id)
   end
 
+  # Whether the current caller follows this organisation. `following_ids` is the
+  # hoisted set the controller computed for a whole page (nil here means "derive
+  # it from this record alone", which is what a single `show` wants); mirroring
+  # `can_edit_flag` so a list stays a fixed number of queries.
+  def following_flag(following_ids)
+    return false if Current&.user&.account.nil?
+    return follows.exists?(account_id: Current.user.account.id) if following_ids.nil?
+
+    following_ids.include?(id)
+  end
+
   # Roster authority: a site admin, or an active owner/administrator of *this*
   # organisation. Deliberately narrower than `editable_by?`, which additionally
   # admits the creator and the curator — neither of whom runs anybody's roster.
@@ -447,7 +462,8 @@ class Organisation < ApplicationRecord
   # three queries, which is the right trade at that size.
   def metadata(editable_ids: nil, editable_all: false,
                manage_members_ids: nil, manage_members_all: false,
-               child_counts: nil, membership_counts: nil, group_counts: nil)
+               child_counts: nil, membership_counts: nil, group_counts: nil,
+               following_ids: nil)
     {
       id: id,
       name: name,
@@ -489,6 +505,11 @@ class Organisation < ApplicationRecord
                            Current&.user&.curator? || Current&.user&.admin?,
       requires_approval: requires_approval,
       approval_required: approval_required?,
+      # Whether the caller bookmarks this organisation. A follow is a personal
+      # watchlist entry, not a membership, so it drives no authority — only which
+      # controls render (Follow vs Unfollow) and which rows the watchlist filter
+      # shows. Anonymous callers simply have none.
+      my_following: following_flag(following_ids),
       default_location: default_location&.summary,
       # The explicit represented country record, so the edit form can pre-select
       # it. Independent clubs have none — they inherit the location's country.

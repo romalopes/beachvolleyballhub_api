@@ -121,6 +121,90 @@ class TournamentQueryTest < ActiveSupport::TestCase
     assert_includes ids, @letter_tournament.id
   end
 
+  test "following_organisations narrows to tournaments of followed organisations" do
+    followed_org = Organisation.create!(name: "Followed Query Org", acronym: "FQO")
+    other_org = Organisation.create!(name: "Other Query Org Two", acronym: "OQ2")
+    followed_tournament = Tournament.create!(
+      name: "Followed Org Tournament",
+      organisation: followed_org,
+      created_by_account: @account,
+      scope: "club",
+      division_scheme: "letter",
+      publication_state: "active",
+      starts_at: 6.days.from_now,
+      ends_at: 7.days.from_now,
+      timezone: "UTC",
+      all_day: false
+    )
+    other_tournament = Tournament.create!(
+      name: "Other Org Two Tournament",
+      organisation: other_org,
+      created_by_account: @account,
+      scope: "club",
+      division_scheme: "letter",
+      publication_state: "active",
+      starts_at: 8.days.from_now,
+      ends_at: 9.days.from_now,
+      timezone: "UTC",
+      all_day: false
+    )
+    OrganisationFollow.create!(account: @account, organisation: followed_org)
+
+    ids = TournamentQuery.call(following_organisations: true, account_id: @account.id).map(&:id)
+
+    assert_includes ids, followed_tournament.id
+    assert_not_includes ids, other_tournament.id
+  end
+
+  test "following_organisations ANDs with the other organisation filters" do
+    followed_org = Organisation.create!(name: "Followed Narrow Org", acronym: "FNO")
+    OrganisationFollow.create!(account: @account, organisation: followed_org)
+    Tournament.create!(
+      name: "Followed Narrow Tournament",
+      organisation: followed_org,
+      created_by_account: @account,
+      scope: "club",
+      division_scheme: "letter",
+      publication_state: "active",
+      starts_at: 6.days.from_now,
+      ends_at: 7.days.from_now,
+      timezone: "UTC",
+      all_day: false
+    )
+
+    # A followed organisation whose tournaments fall outside the requested
+    # organisation set shows nothing — the filters compose, not compete.
+    assert_empty TournamentQuery.call(
+      following_organisations: true,
+      account_id: @account.id,
+      organisation_ids: [ @organisation.id.to_s ]
+    )
+    assert_includes TournamentQuery.call(
+      following_organisations: true,
+      account_id: @account.id,
+      organisation_ids: [ followed_org.id.to_s ]
+    ).map(&:name), "Followed Narrow Tournament"
+  end
+
+  test "following_organisations without an account returns none" do
+    followed_org = Organisation.create!(name: "Followed No Account Org", acronym: "FNA")
+    OrganisationFollow.create!(account: @account, organisation: followed_org)
+    Tournament.create!(
+      name: "Followed No Account Tournament",
+      organisation: followed_org,
+      created_by_account: @account,
+      scope: "club",
+      division_scheme: "letter",
+      publication_state: "active",
+      starts_at: 6.days.from_now,
+      ends_at: 7.days.from_now,
+      timezone: "UTC",
+      all_day: false
+    )
+
+    assert_empty TournamentQuery.call(following_organisations: true)
+  end
+
   private
 
   # Only verified locations may be attached to a tournament, and only located

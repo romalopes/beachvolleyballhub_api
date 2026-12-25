@@ -12,6 +12,7 @@ class TournamentQuery
   # @option params [String] :temporal_status one of 'upcoming', 'ongoing', 'completed'
   # @option params [Boolean] :mine when true, only tournaments where current account participates (legacy "participating")
   # @option params [Array<String>] :relationship tie kinds to filter by ('created', 'participating', 'following'), OR-combined
+  # @option params [Boolean] :following_organisations when true, only tournaments run by an organisation the current account follows
   # @option params [String] :publication_state publication state (draft, active, cancelled, archived)
   # @option params [String] :starts_at start of date range for overlap (UTC timestamp string)
   # @option params [String] :ends_at end of date range for overlap (UTC timestamp string)
@@ -50,6 +51,25 @@ class TournamentQuery
     # Division scheme filter
     if params[:division_scheme].present?
       relation = relation.where(division_scheme: params[:division_scheme])
+    end
+
+    # Following-organisations filter: keep only tournaments run by an
+    # organisation the caller follows. Like `mine`, it is a per-account view, so
+    # it resolves the rows from the account_id the controller handed in; a
+    # caller without one sees nothing rather than everything. Deliberately a
+    # separate concept from the `relationship: ["following"]` tie — that one
+    # matches a followed *tournament*, this one a followed *organiser* — and the
+    # two compose (a followed organiser's tournament the caller also follows
+    # satisfies both) because each is an independent narrowing.
+    if params[:following_organisations]
+      account_id = params[:account_id]
+      relation = if account_id.blank?
+        relation.none
+      else
+        relation.where(
+          organisation_id: OrganisationFollow.where(account_id: account_id).select(:organisation_id)
+        )
+      end
     end
 
     # Letter levels filter: tournaments with at least one active division at the

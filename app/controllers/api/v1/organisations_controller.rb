@@ -27,7 +27,10 @@ module Api
       # authority. Every other action needs a signed-in account before its own
       # authority applies.
       before_action :require_authentication, except: %i[index show members nearby]
-      before_action :require_training_manager!, except: %i[show index members join leave add_created_profile_membership remove_created_profile_membership nearby]
+      # `follow`/`unfollow` are the personal watchlist bookmark: any signed-in
+      # account may use them, member or not, so they deliberately sit outside the
+      # training-manager gate. A follow is not a membership and grants nothing.
+      before_action :require_training_manager!, except: %i[show index members join leave add_created_profile_membership remove_created_profile_membership nearby follow unfollow]
       # Loaded before the authority checks, not after: every organisation rule below
       # needs the record it is judging, and a rule that silently passed because the
       # record was nil would be the worst kind of bug here.
@@ -35,7 +38,7 @@ module Api
                     only: %i[show update archive restore logo destroy
                               members coaches member_candidates create_member update_member end_member join leave
                               add_created_profile_membership remove_created_profile_membership
-                             approve_member reject_member]
+                             approve_member reject_member follow unfollow]
       # Creating a node and moving one are claims made *to other clubs* about the
       # tree, so they stay admin-only.
       before_action :require_organisation_admin!, only: %i[create]
@@ -133,10 +136,9 @@ module Api
         # by. Associated records (members, groups) are counts only — never nested.
         if params[:tree].present?
           organisations = organisations.includes(:default_location)
-          all = organisations.to_a
-          records = all
-          depths = directory_depths(all)
-          meta = { page: 1, per_page: all.size, total: all.size, total_pages: 1 }
+          records = organisations.to_a
+          depths = directory_depths(records)
+          meta = { page: 1, per_page: records.size, total: records.size, total_pages: 1 }
         else
           records, meta = paginate(organisations)
           depths = nil
@@ -158,10 +160,19 @@ module Api
                             .group(:organisation_id)
                             .count
 
+        # One query for the whole page's `my_following` flags, mirroring the
+        # grouped counts above: per-row `follows.exists?` would cost a query for
+        # every organisation on the page. Anonymous callers (and signed-in users
+        # without an account) have no follows, so the set is simply empty.
+        following_ids = Current.user&.account &&
+                        OrganisationFollow.where(account_id: Current.user.account.id)
+                                          .pluck(:organisation_id).to_set
+
         render json: {
           data: records.map do |row|
             serialize(row, child_counts: child_counts, membership_counts: membership_counts,
-                           group_counts: group_counts, tree: params[:tree].present?, depths: depths)
+                           group_counts: group_counts, tree: params[:tree].present?, depths: depths,
+                           following_ids: following_ids)
           end,
           meta: meta
         }
@@ -397,6 +408,40 @@ module Api
         @organisation.update!(status: "active")
 
         render json: serialize(@organisation)
+      end
+
+      # POST /api/v1/organisations/:id/follow
+      #
+      # The personal watchlist bookmark, mirroring tournaments#follow: thinner than
+      # membership — no role, no status, no notifications — and open to any signed-in
+      # account, member or not. Idempotent: following twice leaves one row (model
+      # validation plus the composite unique index), and the payload reports the
+      # current state.
+      def follow
+        account = Current.user&.account
+        return render json: { errors: [ "Account required" ] }, status: :unprocessable_entity unless account
+
+        begin
+          OrganisationFollow.find_or_create_by!(account: account, organisation: @organisation)
+        rescue ActiveRecord::RecordNotUnique
+          # Lost a race to the unique index — the bookmark already exists,
+          # which is the outcome the caller wanted.
+        end
+        render json: serialize(@organisation)
+      rescue ActiveRecord::RecordInvalid => e
+        render json: { errors: e.record.errors.full_messages }, status: :unprocessable_entity
+      end
+
+      # DELETE /api/v1/organisations/:id/follow
+      #
+      # Unfollowing deletes the bookmark outright — a follow has no history to
+      # preserve. Idempotent: unfollowing twice is still a clean no-content.
+      def unfollow
+        account = Current.user&.account
+        return render json: { errors: [ "Account required" ] }, status: :unprocessable_entity unless account
+
+        OrganisationFollow.find_by(account: account, organisation: @organisation)&.destroy
+        head :no_content
       end
 
       # Hard delete, for a mistake rather than for a retirement.
@@ -898,14 +943,15 @@ module Api
         }
       end
 
-      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, tree: false, depths: nil)
+      def serialize(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, tree: false, depths: nil, following_ids: nil)
         if tree
           return tree_metadata(
             organisation,
             child_counts: child_counts,
             membership_counts: membership_counts,
             group_counts: group_counts,
-            depths: depths
+            depths: depths,
+            following_ids: following_ids
           )
         end
 
@@ -921,7 +967,8 @@ module Api
             manage_members_all: false,
             child_counts: child_counts,
             membership_counts: membership_counts,
-            group_counts: group_counts
+            group_counts: group_counts,
+            following_ids: Set.new
           ).merge(
             can_edit: false,
             can_delete: false,
@@ -937,7 +984,8 @@ module Api
           manage_members_all: Current.user.admin?,
           child_counts: child_counts,
           membership_counts: membership_counts,
-          group_counts: group_counts
+          group_counts: group_counts,
+          following_ids: following_ids
         )
       end
 
@@ -952,7 +1000,7 @@ module Api
       # without unwrapping an association; the previous nested-only
       # `default_location: { locality }` shape made `org.locality` read as
       # undefined in the client (issue #288 I4).
-      def tree_metadata(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, depths: nil)
+      def tree_metadata(organisation, child_counts: nil, membership_counts: nil, group_counts: nil, depths: nil, following_ids: nil)
         location = organisation.default_location
         {
           id: organisation.id,
@@ -985,6 +1033,7 @@ module Api
             flag_emoji: c.flag_emoji
           }),
           locality: location&.locality,
+          my_following: organisation.following_flag(following_ids),
           can_edit: organisation.can_edit_flag(editable_organisation_ids, editable_all?),
           can_delete: organisation.deletable_with_counts?(child_counts, membership_counts)
         }

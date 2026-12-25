@@ -23,6 +23,7 @@ module Api
           :latitude,
           :longitude,
           :radius_km,
+          :following_organisations,
           :page,
           :per_page,
           :format,
@@ -43,10 +44,15 @@ module Api
         # query_params[:letter_levels] = params[:letter_levels] if params[:letter_levels].is_a?(Array)
         # query_params[:division_numbers] = params[:division_numbers] if params[:division_numbers].is_a?(Array)
         query_params[:mine] = params[:mine] == "1" if params[:mine].present?
+        query_params[:following_organisations] =
+          params[:following_organisations] == "1" if params[:following_organisations].present?
         # Both `mine` and `relationship` narrow to the caller's own tournaments,
         # so both demand a signed-in account; the query object resolves the
         # account's rows from the account_id handed to it here.
-        if query_params[:mine] || query_params[:relationship].present?
+        # `following_organisations` narrows to the caller's *followed
+        # organisations'* tournaments — also a per-account view, so it joins the
+        # same guard rather than repeating it.
+        if query_params[:mine] || query_params[:relationship].present? || query_params[:following_organisations]
           return render json: { error: "Authentication required" }, status: :unauthorized unless Current.user
           return render json: { error: "Account required" }, status: :unprocessable_entity unless Current.user.account
 

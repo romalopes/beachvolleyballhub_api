@@ -446,4 +446,59 @@ class Api::V1::TournamentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
   end
+
+  # --- following-organisations filter ------------------------------------------
+
+  test "following_organisations returns only tournaments of followed organisations" do
+    sign_in_as(@user)
+    other_org = Organisation.create!(name: "Unfollowed Organiser", organisation_type: "club")
+    other_tournament = Tournament.create!(
+      name: "Unfollowed Organiser Open",
+      organisation: other_org,
+      created_by_account: accounts(:two),
+      scope: "club",
+      division_scheme: "letter",
+      publication_state: "active",
+      starts_at: 7.days.from_now,
+      ends_at: 8.days.from_now,
+      timezone: "UTC",
+      all_day: false
+    )
+
+    get "/api/v1/tournaments"
+    assert_response :success
+    assert_equal [ @tournament.id, other_tournament.id ].sort, json["tournaments"].map { |t| t["id"] }.sort
+
+    OrganisationFollow.create!(account: @account, organisation: @organisation)
+    get "/api/v1/tournaments", params: { following_organisations: "1" }
+
+    assert_response :success
+    assert_equal [ @tournament.id ], json["tournaments"].map { |t| t["id"] }
+  end
+
+  test "following an organisation is not the same as following its tournaments" do
+    # The organiser tie must stand on its own: a followed organisation's
+    # tournament the caller has never bookmarked still shows, and the
+    # tournament-level `relationship: ["following"]` filter stays untouched.
+    sign_in_as(@user)
+    OrganisationFollow.create!(account: @account, organisation: @organisation)
+
+    get "/api/v1/tournaments", params: { following_organisations: "1" }
+
+    assert_response :success
+    assert_equal [ @tournament.id ], json["tournaments"].map { |t| t["id"] }
+    assert_equal false, json["tournaments"].first["my_following"]
+
+    get "/api/v1/tournaments", params: { relationship: [ "following" ] }
+    assert_response :success
+    assert_empty json["tournaments"]
+  end
+
+  test "following_organisations requires authentication" do
+    OrganisationFollow.create!(account: @account, organisation: @organisation)
+
+    get "/api/v1/tournaments", params: { following_organisations: "1" }
+
+    assert_response :unauthorized
+  end
 end
