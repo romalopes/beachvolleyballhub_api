@@ -45,6 +45,11 @@ class Group < ApplicationRecord
   # recipients are derived from current membership at fan-out time.
   has_many :group_announcements, dependent: :destroy
 
+  # Weekly Playing Availability Timetables owned by this group (IDENTITY-293).
+  # Feature content, not roster history: destroyed with the group, unlike
+  # memberships which are ended rather than removed.
+  has_many :playing_schedules, dependent: :destroy
+
   # A group that has run sessions is history; deleting it is restricted so it
   # must be archived instead of leaving orphaned references.
   has_many :assessment_sessions, dependent: :restrict_with_error

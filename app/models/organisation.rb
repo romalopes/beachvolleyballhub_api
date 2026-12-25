@@ -126,6 +126,11 @@ class Organisation < ApplicationRecord
   # Groups are archive-not-delete and can exist without an organisation, so no cascade.
   has_many :groups, dependent: :restrict_with_error
 
+  # Weekly Playing Availability Timetables owned by this organisation
+  # (IDENTITY-293). Feature content owned by the organisation itself; removed
+  # with it, since it has no history meaning beyond the organisation.
+  has_many :playing_schedules, dependent: :destroy
+
   normalizes :name, with: ->(value) { value.strip.presence }
   # An acronym is a display short form, so it is stored the way it is shown:
   # upcased, trimmed, and empty rather than a blank string. "FIVB" and "fivb"

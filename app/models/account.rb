@@ -37,6 +37,14 @@ class Account < ApplicationRecord
            foreign_key: :author_id, dependent: :restrict_with_error,
            inverse_of: :author
 
+  # Playing Availability (IDENTITY-293). Availability rows are the account's
+  # own state and go with it; schedules it created are shared content whose
+  # deletion must not cascade silently.
+  has_many :playing_availabilities, dependent: :destroy
+  has_many :created_playing_schedules, class_name: "PlayingSchedule",
+           foreign_key: :created_by_account_id, dependent: :restrict_with_error,
+           inverse_of: :created_by_account
+
   # In-app notifications addressed to this account, and its channel switches.
   # A preference row is optional: its absence means the column defaults.
   has_many :notifications, dependent: :destroy

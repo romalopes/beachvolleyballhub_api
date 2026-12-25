@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1220,6 +1220,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000000) do
     t.check_constraint "visibility::text = ANY (ARRAY['shared'::character varying, 'private'::character varying]::text[])", name: "player_profiles_visibility"
   end
 
+  create_table "playing_availabilities", force: :cascade do |t|
+    t.bigint "playing_schedule_id", null: false
+    t.bigint "account_id", null: false
+    t.date "slot_date", null: false
+    t.timestamptz "starts_at", null: false
+    t.timestamptz "ends_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "playing_schedule_id"], name: "index_playing_availabilities_on_account_and_schedule"
+    t.index ["account_id"], name: "index_playing_availabilities_on_account_id"
+    t.index ["playing_schedule_id", "account_id", "slot_date", "starts_at"], name: "index_playing_availabilities_on_slot_per_account", unique: true
+    t.index ["playing_schedule_id", "slot_date"], name: "index_playing_availabilities_on_schedule_and_date"
+    t.index ["playing_schedule_id"], name: "index_playing_availabilities_on_playing_schedule_id"
+  end
+
+  create_table "playing_schedules", force: :cascade do |t|
+    t.bigint "group_id"
+    t.bigint "organisation_id"
+    t.bigint "created_by_account_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.string "status", default: "open", null: false
+    t.integer "slot_minutes", default: 60, null: false
+    t.time "window_starts_at", default: "2000-01-01 07:00:00", null: false
+    t.time "window_ends_at", default: "2000-01-01 23:00:00", null: false
+    t.date "starts_on", null: false
+    t.date "open_until_date"
+    t.integer "max_participants"
+    t.string "timezone", default: "UTC", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_account_id"], name: "index_playing_schedules_on_created_by_account_id"
+    t.index ["group_id"], name: "index_playing_schedules_on_group_id"
+    t.index ["organisation_id"], name: "index_playing_schedules_on_organisation_id"
+    t.index ["starts_on"], name: "index_playing_schedules_on_starts_on"
+    t.index ["status"], name: "index_playing_schedules_on_status"
+    t.check_constraint "group_id IS NOT NULL AND organisation_id IS NULL OR group_id IS NULL AND organisation_id IS NOT NULL", name: "playing_schedules_single_owner"
+    t.check_constraint "max_participants IS NULL OR max_participants > 0", name: "playing_schedules_max_participants_positive"
+    t.check_constraint "slot_minutes > 0", name: "playing_schedules_slot_minutes_positive"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'closed'::character varying::text])", name: "playing_schedules_status"
+  end
+
   create_table "profile_history_entries", force: :cascade do |t|
     t.bigint "player_profile_id"
     t.bigint "coach_profile_id"
@@ -1998,6 +2040,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_000000) do
   add_foreign_key "player_profiles", "accounts", on_delete: :restrict
   add_foreign_key "player_profiles", "player_profiles", column: "merged_into_profile_id"
   add_foreign_key "player_profiles", "users", column: "created_by_id"
+  add_foreign_key "playing_availabilities", "accounts"
+  add_foreign_key "playing_availabilities", "playing_schedules"
+  add_foreign_key "playing_schedules", "accounts", column: "created_by_account_id"
+  add_foreign_key "playing_schedules", "groups"
+  add_foreign_key "playing_schedules", "organisations"
   add_foreign_key "profile_history_entries", "coach_profiles"
   add_foreign_key "profile_history_entries", "organisations"
   add_foreign_key "profile_history_entries", "player_profiles"

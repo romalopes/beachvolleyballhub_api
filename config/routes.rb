@@ -366,6 +366,13 @@ Rails.application.routes.draw do
           post "memberships/:membership_id/approve", action: :approve_member, as: :approve_membership
           post "memberships/:membership_id/reject", action: :reject_member, as: :reject_membership
         end
+
+        # Weekly Playing Availability Timetables owned by this organisation
+        # (IDENTITY-293). Any active member may create one; all active members
+        # may respond. Member actions live on the standalone playing_schedules
+        # resource below.
+        resources :playing_schedules, only: %i[index create],
+                  controller: "organisation_playing_schedules"
       end
 
       # Slug-based lookup (authenticated, uses public_slug instead of id)
@@ -444,10 +451,32 @@ Rails.application.routes.draw do
         # Group announcements (IDENTITY-291): owner-published, read by members,
         # no replies. Publishing authorization lives in the API, not the UI.
         resources :announcements, only: %i[index create], controller: "group_announcements"
+
+        # Weekly Playing Availability Timetables owned by this group
+        # (IDENTITY-293). Any active member may create one; all active members
+        # may respond. Member actions live on the standalone playing_schedules
+        # resource below.
+        resources :playing_schedules, only: %i[index create],
+                  controller: "group_playing_schedules"
       end
 
       # Owner/author actions on a single announcement (nested list/publish above).
       resources :group_announcements, only: %i[update destroy]
+
+      # Member actions on a single Playing Schedule (IDENTITY-293): the weekly
+      # grid read, metadata/cap edits, lifecycle, and the caller's own
+      # availability write (put) and withdrawal (delete). Ownership is resolved
+      # from the record itself — a group-owned schedule and an
+      # organisation-owned schedule are reachable through the same paths and
+      # never through each other's owner's nested paths.
+      resources :playing_schedules, only: %i[show update] do
+        member do
+          post :close
+          post :reopen
+          put :availability, action: :set_availability
+          delete :availability, action: :withdraw_availability
+        end
+      end
 
       # Private one-to-one messaging (IDENTITY-291). Read access is scoped to the
       # caller's participation inside the controllers; `mark_read` records the
