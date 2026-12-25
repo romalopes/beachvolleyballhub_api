@@ -8,6 +8,11 @@ module Messages
       @conversation = conversations(:alice_bruno)
       @alice = accounts(:one)
       @bruno = accounts(:two)
+      # Fixture rows bypass callbacks, so they carry no Sluggable slug. Real
+      # accounts always have one (it is what /profiles/{slug} resolves); pin
+      # them here so slug-based deep-links are assertable.
+      @alice.update_columns(slug: "alice")
+      @bruno.update_columns(slug: "bruno")
     end
 
     test "creates the message from the given sender and stamps last_message_at" do
@@ -50,6 +55,9 @@ module Messages
       assert_equal "message.received", notification.event_type
       assert_equal "conversation:#{@conversation.id}:message:#{notification.notifiable_id}", notification.event_key
       assert_equal @alice.id, notification.actor_account_id
+      # Deep-link by the sender's slug — the same slug /profiles/{slug} resolves —
+      # so bell taps land on the slug-based conversation URL (IDENTITY-291).
+      assert_equal "/messages/alice", notification.target_path
     end
 
     test "the sender is never notified about their own message" do

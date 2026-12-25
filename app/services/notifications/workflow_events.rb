@@ -336,6 +336,11 @@ module Notifications
     # A new private message reaches only the OTHER participant; the sender is
     # never told about their own message (plan §6.6). The event key carries the
     # message id, so a replay of the same send cannot create a second row.
+    #
+    # The deep-link is /messages/{sender-slug} — from the recipient's
+    # perspective the "other participant" IS the sender, and the slug matches
+    # the one /profiles/{slug} resolves, so bell taps land on the slug-based
+    # conversation URL rather than a numeric id.
     def message_created(message)
       conversation = message.conversation
       recipients = conversation.conversation_participants
@@ -352,7 +357,7 @@ module Notifications
         message: "#{message.sender.full_name} sent you a message.",
         actor: message.sender,
         notifiable: message,
-        target_path: "/messages/#{conversation.id}",
+        target_path: "/messages/#{message.sender.slug}",
         target_label: message.sender.full_name
       )
     end
