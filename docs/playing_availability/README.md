@@ -26,8 +26,15 @@
 7. `PHASE_6_QA_AND_INTEGRATION.md` — executed results, acceptance checklist, defects fixed, performance.
 8. `PHASE_7_RELEASE_READINESS.md` — deployment, rollback, manual QA checklist, deferred items.
 
+Post-plan phases (deferred work pulled forward with product-owner approval of the engineering items only):
+
+9. `PHASE_8_TIMETABLE_INTERACTIONS.md` — drag/range selection and the mobile per-day view.
+10. `PHASE_9_COPY_PREVIOUS_WEEK.md` — recurring-availability v1 (pattern copy, no stored rule).
+11. `PHASE_10_E2E_COVERAGE.md` — mocked-API Playwright journeys; caught and fixed two real frontend defects.
+12. `PHASE_11_CODE_SPLITTING.md` — route-level lazy loading; main chunk 3.6 MiB → 807 KiB.
+
 ## Quick facts
 
 - Backend: `PlayingSchedule`, `PlayingAvailability` models; `PlayingScheduleAvailabilities` service (row-locked, race-safe cap); controllers under `Api::V1`; 39 new tests, all passing.
-- Frontend: `PlayingAvailabilityPage` + `playingAvailability` component family; routes `/groups/:orgSlugGroupSlug/availability` and `/organisations/:id/availability`; 11 new tests, suite green (1584).
+- Frontend: `PlayingAvailabilityPage` + `playingAvailability` component family; routes `/groups/:orgSlugGroupSlug/availability` and `/organisations/:id/availability`; 16 playing-availability tests, full suite 1,596 green; drag/range selection, day view, copy-last-week; E2E via `npx playwright test e2e/playing-availability.spec.ts`.
 - The plan that governed this work: `docs/IDENTITY_293_Playing Availability in Groups/beachvolleyballhub_weekly_playing_availability_implementation_plan.md`.
