@@ -109,6 +109,40 @@ class AssessmentSessionTest < ActiveSupport::TestCase
     assert_predicate assessment, :persisted?
   end
 
+  # The inverse case, and the one that used to fail silently: a definition-based
+  # draft keeps its per-discipline inputs, and that association refuses to
+  # cascade. The old discard ran a plain `destroy_all` whose aborts were
+  # swallowed row by row, so a deleted session left scored drafts orphaned with
+  # a null session — rows invisible to the club that then blocked the player's
+  # profile deletion forever.
+  test "deleting a session discards its draft leftovers, category scores included" do
+    session = assessment_sessions(:draft_squad)
+    player = player_profiles(:john_player)
+
+    draft = Assessment.new(
+      player_profile: player,
+      coach_profile: @coach,
+      assessment_definition: @active,
+      assessment_session: session,
+      status: "draft"
+    )
+    @active.assessment_categories.ordered.each do |discipline|
+      draft.assessment_category_scores.build(
+        assessment_category: discipline,
+        scale: "one_to_ten",
+        reported_value: 8,
+        score: 80
+      )
+    end
+    draft.save!
+    draft_id = draft.id
+
+    session.destroy!
+
+    assert_not Assessment.exists?(draft_id), "an unsent draft is work in progress, not history"
+    assert_empty AssessmentCategoryScore.where(assessment_id: draft_id)
+  end
+
   # --- Visibility & Sharing ---
 
   test "visibility defaults to internal at model level" do

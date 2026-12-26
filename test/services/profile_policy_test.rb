@@ -115,6 +115,68 @@ class ProfilePolicyTest < ActiveSupport::TestCase
     end
   end
 
+  # Drafts are nobody's history yet: they neither block the hard delete nor
+  # survive it. This is the row shape that used to leak out of a deleted
+  # assessment session — definition-based, scored, restrictive children — and
+  # then blocked the profile forever.
+  test "a draft assessment is work in progress: it neither blocks deletion nor survives it" do
+    profile = PlayerProfile.new(display_name: "Draft only")
+    ProfileOwnership.stamp!(profile, users(:one))
+    profile.save!
+
+    definition = assessment_definitions(:balanced)
+    draft = Assessment.new(
+      player_profile: profile,
+      coach_profile: coach_profiles(:maria_coach),
+      assessment_definition: definition,
+      status: "draft"
+    )
+    definition.assessment_categories.ordered.each do |discipline|
+      draft.assessment_category_scores.build(
+        assessment_category: discipline,
+        scale: "one_to_ten",
+        reported_value: 8,
+        score: 80
+      )
+    end
+    draft.save!
+
+    assert_not_includes ProfileDeletionBlocker.blockers(profile), "assessments"
+
+    ProfileDeletionBlocker.destroy!(profile: profile, user: users(:one))
+
+    assert_not PlayerProfile.exists?(profile.id)
+    assert_not Assessment.exists?(draft.id)
+    assert_empty AssessmentCategoryScore.where(assessment_id: draft.id)
+  end
+
+  # Published club knowledge and retractions remain protected history; only the
+  # draft rows became discardable.
+  test "published and retracted assessments still block deletion" do
+    profile = PlayerProfile.new(display_name: "Rated history")
+    ProfileOwnership.stamp!(profile, users(:one))
+    profile.save!
+    active = Assessment.create!(
+      player_profile: profile, coach_profile: coach_profiles(:maria_coach),
+      created_by: users(:six), custom_discipline: "Blocking", score: 30,
+      reported_value: 3, scale: "one_to_ten", status: "active"
+    )
+    withdrawn = Assessment.create!(
+      player_profile: profile, coach_profile: coach_profiles(:maria_coach),
+      created_by: users(:six), custom_discipline: "Blocking", score: 30,
+      reported_value: 3, scale: "one_to_ten", status: "withdrawn"
+    )
+
+    assert_includes ProfileDeletionBlocker.blockers(profile), "assessments"
+    error = assert_raises(ProfileDeletionBlocker::Blocked) do
+      ProfileDeletionBlocker.destroy!(profile: profile, user: users(:one))
+    end
+    assert_includes error.references, "assessments"
+    assert PlayerProfile.exists?(profile.id)
+    assert Assessment.exists?(active.id)
+    assert Assessment.exists?(withdrawn.id)
+  end
+
   test "profile creation permissions distinguish player and coach profiles" do
     player = ProfilePolicy.new(actor: users(:one))
     coach = ProfilePolicy.new(actor: users(:three))

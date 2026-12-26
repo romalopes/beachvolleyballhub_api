@@ -31,9 +31,14 @@ class AssessmentSession < ApplicationRecord
            inverse_of: :assessment_session
   has_many :analyses, through: :analysis_assessment_sessions
 
-  # A draft is a work in progress, not history, so deleting one takes its own
-  # draft results with it — otherwise a discarded screen leaves unrated rows
-  # floating in the catalogue attached to no session at all.
+  # Draft results are work in progress, not history, so deleting the session
+  # takes them with it — in any status, not only while the session itself is a
+  # draft. A published or withdrawn session that is hard-deleted can never be
+  # republished, so its unsent rows would otherwise float in the catalogue
+  # attached to no session at all: the orphaned drafts that used to block the
+  # players' profile deletion forever. Rated results are history, so the
+  # `dependent: :nullify` below keeps every active or withdrawn row alive with
+  # a null session (pinned by assessment_session_test.rb).
   #
   # `prepend: true` is required, not cosmetic. `dependent: :nullify` registers
   # its own before_destroy earlier, and by the time an ordinary callback runs
@@ -43,7 +48,7 @@ class AssessmentSession < ApplicationRecord
   # A published session is archival, so `dependent: :nullify` governs the
   # assessments in that case: the result survives with a null session, which
   # assessment_session_test.rb pins.
-  before_destroy :discard_own_draft_results, prepend: true, if: :draft?
+  before_destroy :discard_own_draft_results, prepend: true
 
   # Admins may hard-delete a published session, and a consolidation that sourced
   # it must not be destroyed along with it. The restrictive foreign key would
@@ -186,12 +191,12 @@ class AssessmentSession < ApplicationRecord
     self.share_token_digest = nil
   end
 
-  # A draft session's results are drafts by construction: publishing is what
-  # activates them. So removing the session removes them, and nothing that was
-  # ever published is touched. The status filter is belt-and-braces — a stale
-  # "active" row would mean publish ran twice, and that is history, not scratch.
+  # Every draft row this session carried, its per-discipline inputs included.
+  # The discard is delegated to Assessment.discard_drafts so the session path
+  # and the profile-deletion path cannot drift apart — and so the restrictive
+  # category-score association can never silently abort a row's destroy again.
   def discard_own_draft_results
-    assessments.where(status: "draft").destroy_all
+    Assessment.discard_drafts(assessments)
   end
 
   # Removing this session must leave every consolidation that referenced it

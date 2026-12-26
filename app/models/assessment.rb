@@ -14,8 +14,11 @@
 # the coach actually typed, so a later change to the band table is a data
 # migration instead of a guess (see RatingScale).
 #
-# Nothing is ever hard-deleted: a row leaves the club's view by becoming
-# `withdrawn`, and the profiles refuse to be destroyed while assessments exist.
+# Nothing published is ever hard-deleted: a row leaves the club's view by
+# becoming `withdrawn`, and profiles refuse to be destroyed while published or
+# retracted assessments exist. Drafts are the recorder's work in progress, not
+# history — discarding their carrier (a deleted session, a hard-deleted
+# profile) discards them with it (see .discard_drafts).
 class Assessment < ApplicationRecord
   STATUSES = %w[draft active withdrawn].freeze
 
@@ -94,6 +97,24 @@ class Assessment < ApplicationRecord
 
   scope :active, -> { where(status: "active") }
   scope :ordered, -> { order(created_at: :desc, id: :desc) }
+
+  # Drafts are work in progress, not history: discarding their carrier — a
+  # deleted session or a hard-deleted profile — discards them with it.
+  #
+  # Definition-based rows keep their per-discipline inputs in
+  # `assessment_category_scores`, and that association is restrictive
+  # (restrict_with_error), so the children must go first. Plain
+  # `assessment.assessment_category_scores.destroy_all` cannot do that job
+  # either: the association `delete_all` variant resolves through the
+  # association's `dependent` option, and Rails then falls back to *nullifying*
+  # the foreign key rather than deleting — an UPDATE these NOT NULL columns
+  # refuse. The class-level delete below is the only honest way to clear them.
+  def self.discard_drafts(scope)
+    scope.where(status: "draft").find_each do |assessment|
+      AssessmentCategoryScore.where(assessment_id: assessment.id).delete_all
+      assessment.destroy!
+    end
+  end
 
   # Existence: who may see a row at all.
   #
