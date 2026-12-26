@@ -27,7 +27,7 @@ The existing harness (`smoke`/`responsive`/`focus` specs) drives the **real Rail
 ## 4. Verification executed
 
 ```
-npx playwright test e2e/playing-availability.spec.ts   # 5 passed (4.8s)
+npx playwright test e2e/playing-availability.spec.ts   # 6 passed (5.2s)
 npx tsc -b                                             # clean
 ```
 
@@ -50,3 +50,13 @@ Note: the real-backend manual checklist (PHASE_7 §5) remains the source of trut
 - Verification: `npx playwright test e2e/playing-availability.spec.ts` — 6 passed (4.9s).
 
 **Operator action:** reload the SPA tab (hard reload) or restart `npm run dev` so the served bundle includes the Phase 10 fix — the code in the working tree is correct.
+
+## 7. Post-delivery defect fix (this session): read-only `prototype` in the spec file
+
+**Report:** `e2e/playing-availability.spec.ts:180: ts(2540) Cannot assign to 'prototype' because it is a read-only property` — `tsc -b` failed on the spec after adding the fake `Date` shim.
+
+**Root cause:** `FakeDate.prototype = RealDate.prototype;` assigns to `Function.prototype`, which lib.es5 marks `readonly` (TypeScript 6). TypeScript 6's lib enforces this statically where older versions did not.
+
+**Fix:** removed the assignment. `FakeDate` returns a *real* `Date` from every branch (`new RealDate(FIXED)` when called with no args, `new RealDate(...args)` otherwise), so every instance already carries `Date.prototype` — the assignment was cosmetic, not functional. `tsc -b` clean, ESLint clean, E2E 6/6 (5.2s).
+
+**Lesson:** `Function.prototype` is `readonly` in modern lib definitions; a fake constructor that fully controls its own `new` path does not need to touch `.prototype` at all.
