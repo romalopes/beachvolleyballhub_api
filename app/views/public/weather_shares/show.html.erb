@@ -97,6 +97,28 @@
       .preview-footer a:hover { text-decoration: underline; }
       .preview-attribution a { color: #0066cc; text-decoration: none; }
       .preview-attribution a:hover { text-decoration: underline; }
+      /* Dark appearance: this page is public (opened from WhatsApp etc.), so it
+         follows the viewer's OS preference rather than any signed-in setting. */
+      @media (prefers-color-scheme: dark) {
+        body { background: #0f172a; color: #f1f5f9; }
+        .preview-card { background: #1e293b; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4); }
+        .preview-header h1 { color: #60a5fa; }
+        .preview-time-label { color: #94a3b8; }
+        .preview-time-value { color: #f1f5f9; }
+        .preview-location { color: #cbd5e1; }
+        .preview-temperature { color: #f1f5f9; }
+        .preview-condition { color: #cbd5e1; }
+        .preview-weather-metric { background: #0f172a; }
+        .preview-metric-label { color: #94a3b8; }
+        .preview-metric-value { color: #f1f5f9; }
+        .preview-label { color: #f1f5f9; }
+        .preview-value { color: #cbd5e1; }
+        .preview-advice li { color: #cbd5e1; }
+        .preview-comfort-range-list { color: #cbd5e1; }
+        .preview-footer { border-top: 1px solid #334155; color: #94a3b8; }
+        .preview-footer a { color: #60a5fa; }
+        .preview-attribution a { color: #60a5fa; }
+      }
     </style>
     <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
     <meta property="og:type" content="<%= snapshot_metadata[:type] %>">

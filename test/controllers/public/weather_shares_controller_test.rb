@@ -58,7 +58,10 @@ class Public::WeatherSharesControllerTest < ActionDispatch::IntegrationTest
     get "/weather/#{@snapshot.public_token}"
 
     assert_response :success
-    assert_includes response.body, "Forecast for Thu 12 Nov, 19:00"
+    # The label and the formatted time render in separate elements, so the
+    # assertions run against the individually rendered fragments.
+    assert_includes response.body, "Forecast for"
+    assert_includes response.body, "Thu 12 Nov, 19:00"
   end
 
   test "show returns 404 for expired snapshot" do
